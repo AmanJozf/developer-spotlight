@@ -40,8 +40,11 @@ def main():
         index, days, _ = render.load(args.data)
         active = pipeline.read_json(Path(args.data) / "active.json", {})
         last = render.latest_verdicts(days)
-        wanted = [r["login"] for r in render.featured(days.get(date, []), date, 6, exclude=set(render.recent_joins(index, 8)))] + render.recent_joins(index, 8)
-        shots.capture(args.data, {l: last[l][0].get("readme_sha") for l in wanted if l in last}, limit=14)
+        joined = render.recent_joins(index, 8)
+        wanted = (joined + [r["login"] for r in render.top_n(days.get(date, []), 10)]
+                  + [r["login"] for r in render.featured(days.get(date, []), date, 6, exclude=set(joined))])
+        wanted = list(dict.fromkeys(wanted))  # newest joins first, no duplicates
+        shots.capture(args.data, {l: last[l][0].get("readme_sha") for l in wanted if l in last}, limit=24)
     text, used = render.build_readme(args.data, date)
     (ROOT / "README.md").write_text(text, encoding="utf-8", newline="\n")
     render.site(args.data, args.site, date)
