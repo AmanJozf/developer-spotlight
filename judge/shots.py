@@ -8,7 +8,8 @@ from pathlib import Path
 from .pipeline import read_json, write_json
 
 WIDTH, THUMB_HEIGHT, FULL_HEIGHT = 760, 440, 1800
-VERSION = ":2"  # bump to retake every screenshot
+# index value: "<readme sha>:f" when the thumbnail and the tall shot exist, "<readme sha>:t" for the thumbnail only.
+# ":2" is the older spelling of ":f".
 
 
 
@@ -16,11 +17,20 @@ def shot_path(data, login, full=False):
     return Path(data) / "shots" / login[:2] / (f"{login}-full.jpg" if full else f"{login}.jpg")
 
 
-def capture(data, targets, limit=10):
-    """targets: {login: readme_sha}. Re-shoots only when the README changed."""
+def has_shot(index, login, sha, full):
+    value = index.get(login, "")
+    if not value.startswith(sha):
+        return False
+    kind = value.split(":", 1)[1] if ":" in value else ""
+    return kind in ("f", "2") or (not full and kind == "t")
+
+
+def capture(data, targets, limit=30):
+    """targets: ordered {login: (readme_sha, want_tall_shot)}. Takes what is missing, in order,
+    and re-shoots only when the README changed. A tall shot also gives the thumbnail."""
     data = Path(data)
     index = read_json(data / "shots" / "index.json", {})
-    todo = [(l, s) for l, s in targets.items() if s and index.get(l) != s + VERSION][:limit]
+    todo = [(l, s, f) for l, (s, f) in targets.items() if s and not has_shot(index, l, s, f)][:limit]
     if not todo:
         return 0
     try:
@@ -32,7 +42,7 @@ def capture(data, targets, limit=10):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL") or "chrome")
         ctx = browser.new_context(viewport={"width": 1280, "height": 1600}, color_scheme="dark")
-        for login, sha in todo:
+        for login, sha, full_wanted in todo:
             page = ctx.new_page()
             try:
                 page.goto(f"https://github.com/{login}", wait_until="domcontentloaded", timeout=30000)
@@ -51,10 +61,12 @@ def capture(data, targets, limit=10):
                     continue
                 shot_path(data, login).parent.mkdir(parents=True, exist_ok=True)
                 for full, cap in ((True, FULL_HEIGHT), (False, THUMB_HEIGHT)):
+                    if full and not full_wanted:
+                        continue
                     page.screenshot(path=str(shot_path(data, login, full)), type="jpeg", quality=72, full_page=True,
                                     clip={"x": box["x"], "y": box["y"], "width": min(box["width"], WIDTH),
                                           "height": min(box["height"], cap)})
-                index[login] = sha + VERSION
+                index[login] = sha + (":f" if full_wanted else ":t")
                 done += 1
             except Exception as e:
                 print(f"  screenshot {login}: {str(e)[:120]}")

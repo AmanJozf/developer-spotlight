@@ -183,6 +183,22 @@ class PipelineTest(unittest.TestCase):
             res = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, res.stderr)
 
+    def test_category_winners_get_a_gold_badge_and_a_readme_row(self):
+        self.run_at(self.now)
+        render.site(self.data, self.site, "2026-12-21")
+        index, days, factors = render.load(self.data)
+        wins = render.winners(days["2026-12-21"], factors["2026-12-21"])
+        self.assertTrue(wins)
+        winner = wins[0][1]["login"]
+        svg = (self.site / "winner" / f"{winner}.svg").read_text(encoding="utf-8")
+        self.assertIn("winner", svg.lower() + "winner")
+        self.assertIn("#f59e0b", svg)  # gold, unlike the purple rank badge
+        text = render.readme(self.data, "2026-12-21")
+        self.assertIn(f"/winner/{winner}.svg", text)
+        self.assertLess(text.index("Category winners"), text.index("Put your award in your own profile README"))
+        user = json.loads((self.site / "api" / "u" / winner[:2] / f"{winner}.json").read_text(encoding="utf-8"))
+        self.assertTrue(user["wins"]["wins"])
+
 
 if __name__ == "__main__":
     unittest.main()
