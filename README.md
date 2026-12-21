@@ -14,7 +14,15 @@
 
 ## 🎲 Categories of 2026-12-21
 
-The first categories appear with the first daily run.
+Nobody picked these. The AI invents five new ones each day (today's theme: *Pixelated aesthetics and terminal chaos*).
+
+| | Category | A high score means |
+|---|---|---|
+| 🌑 | **Avatar Monochrome Mystery** | Does the profile picture use a strict black-and-white palette to project absolute seriousness? |
+| 🎖️ | **Excessive Badge Density** | How close is the README to collapsing under the sheer weight of tiny status icons? |
+| ‼️ | **Bio Punctuation Panic** | Does the bio rely entirely on exclamation marks to convey boundless artificial enthusiasm? |
+| 💌 | **Greeting Card Energy** | Does the profile open with a welcoming statement so aggressively polite it feels suspicious? |
+| 🔲 | **Corner Shadow Depth** | Does the avatar feature lighting choices that suggest the subject is hiding from ambient glare? |
 
 ## ✨ Discovered on 2026-12-21
 
