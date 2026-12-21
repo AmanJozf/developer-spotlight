@@ -8,7 +8,7 @@
 
 [**Join in 60 seconds**](#-join) · [**Today's verdicts**](https://zhu-j-faceonlive.github.io/developer-spotlight/) · [**Every past day**](https://zhu-j-faceonlive.github.io/developer-spotlight/days/)
 
-`0` developers · `0` verdicts · `0` days
+`1` developers · `1` verdicts · `1` days
 
 </div>
 
@@ -26,7 +26,12 @@ Nobody picked these. The AI invents five new ones each day (today's theme: *Pixe
 
 ## ✨ Discovered on 2026-12-21
 
-Nobody has been judged yet. Be the first.
+A random pick from 1 verdicts, not a ranking. [See all of them](https://zhu-j-faceonlive.github.io/developer-spotlight/days/2026-12-21.html).
+
+<table>
+<tr><th></th><th>Developer</th><th>Award</th><th>Score</th><th>The AI said</th></tr>
+<tr><td><img src="https://github.com/zhu-j-faceonlive.png?size=80" width="40" height="40" alt=""></td><td><a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=zhu-j-faceonlive">@zhu-j-faceonlive</a></td><td>🥷 <b>The Silent Shadow Profile</b></td><td>18.0</td><td>Playing it completely cool with a totally empty profile and a mysterious shadowed graphic. Not a single word or badge was harmed in the making of this page.</td></tr>
+</table>
 
 ## 🚀 Join
 
@@ -56,7 +61,9 @@ Both update by themselves after each verdict.
 
 ## 👥 Everyone who joined
 
-This wall is waiting for its first face.
+<p>
+<a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=zhu-j-faceonlive"><img src="https://github.com/zhu-j-faceonlive.png?size=64" width="40" height="40" alt="zhu-j-faceonlive" title="@zhu-j-faceonlive"></a>
+</p>
 
 ## 🔍 How it works
 
