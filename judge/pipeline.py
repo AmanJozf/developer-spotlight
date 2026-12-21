@@ -105,12 +105,19 @@ def sync(data, root, profiles, now, full=False):
             active.pop(login, None)
             user_path(data, login).unlink(missing_ok=True)
             continue
-        version = read_json(Path(profiles) / f"{login}.json", {})
-        version = version.get("v") if isinstance(version, dict) else None
+        content = read_json(Path(profiles) / f"{login}.json", {})
+        version = content.get("v") if isinstance(content, dict) else None
         if not isinstance(version, int) or isinstance(version, bool):
             continue
         entry = index.setdefault(login, {})
-        if entry.get("v") != version:  # new member, or a re-submission
+        seeded = bool(isinstance(content, dict) and content.get("seed"))
+        # An invited developer who submits their own file is a new member for real.
+        reclaimed = bool(entry.get("seed")) and not seeded
+        if seeded:
+            entry["seed"] = True
+        else:
+            entry.pop("seed", None)
+        if entry.get("v") != version or reclaimed:  # new member, or a re-submission
             entry["v"] = version
             active[login] = now.isoformat(timespec="seconds")
     cutoff = now - timedelta(days=ACTIVE_DAYS)

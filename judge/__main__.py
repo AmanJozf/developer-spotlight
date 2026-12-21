@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import MODEL, ROOT
-from . import notify, pipeline, render, shots
+from . import avatars, notify, pipeline, render, shots
 from .ai import Gemini, Mock
 from .github import fetch_profiles, mock_profiles
 
@@ -38,10 +38,14 @@ def main():
         except Exception as e:  # a failed notification must never block judging
             print(f"notification failed: {e}")
         index, days, _ = render.load(args.data)
-        picks = render.featured(days.get(date, []), date, 10)
-        shots.capture(args.data, {r["login"]: r.get("readme_sha") for r in picks})
-    (ROOT / "README.md").write_text(render.readme(args.data, date), encoding="utf-8", newline="\n")
+        active = pipeline.read_json(Path(args.data) / "active.json", {})
+        last = render.latest_verdicts(days)
+        wanted = [r["login"] for r in render.featured(days.get(date, []), date, 6)] + render.recent_joins(index, active, 8)
+        shots.capture(args.data, {l: last[l][0].get("readme_sha") for l in wanted if l in last}, limit=14)
+    text, used = render.build_readme(args.data, date)
+    (ROOT / "README.md").write_text(text, encoding="utf-8", newline="\n")
     render.site(args.data, args.site, date)
+    avatars.write(Path(args.site) / "avatar", used, ROOT / ".avatar-cache", offline=args.mock)
     print(f"README.md and {Path(args.site).name}/ written")
 
 

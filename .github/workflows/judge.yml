@@ -1,6 +1,6 @@
 name: judge
 
-# The whole machine in one job, every 10 minutes:
+# The whole machine in one job, every 5 minutes:
 #   1. merge valid "add me" pull requests
 #   2. judge everyone who is due
 #   3. save results, README and the Pages site
@@ -11,7 +11,7 @@ name: judge
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -129,6 +129,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - uses: actions/cache@v4
+        with:
+          path: .avatar-cache
+          key: avatars-${{ github.run_id }}
+          restore-keys: avatars-
 
       - name: Open the data branch
         run: |

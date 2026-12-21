@@ -41,7 +41,7 @@ There are no dependencies beyond Python 3.12.
 | `judge/render.py` | README, Pages site, badges (with daily rank), cards |
 | `judge/notify.py` | Daily issue that @mentions the previous day's top 10 |
 | `judge/shots.py` | Screenshots of featured profile READMEs |
-| `.github/workflows/judge.yml` | Every 10 minutes: merge join requests, judge, save, publish |
+| `.github/workflows/judge.yml` | Every 5 minutes: merge join requests, judge, save, publish |
 
 Results live on the `data` branch, so the main branch stays small.
 
