@@ -9,6 +9,7 @@ Scores from different days use different categories and are never compared.
 Every string from a profile or from the model is escaped on the way out.
 """
 import html
+from datetime import datetime, timezone
 import json
 import shutil
 from pathlib import Path
@@ -138,8 +139,14 @@ def recent_joins(index, count, exclude=()):
     """The newest members, newest first, invited or self-joined alike. Each account counts once, by when
     its file first landed (a version bump never moves it). Anyone already shown among the top cards is
     skipped so no developer appears twice on the page."""
+    def when(login):  # join times carry different UTC offsets (git commit dates), so compare real instants
+        try:
+            t = datetime.fromisoformat((index[login].get("j") or "").replace("Z", "+00:00"))
+            return t.astimezone(timezone.utc) if t.tzinfo else t.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return datetime.min.replace(tzinfo=timezone.utc)
     ok = [l for l in index if l not in exclude]
-    return sorted(ok, key=lambda l: (index[l].get("j") or "", l), reverse=True)[:count]
+    return sorted(ok, key=lambda l: (when(l), l), reverse=True)[:count]
 
 
 def cards_table(items, cols):

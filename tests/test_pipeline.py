@@ -163,6 +163,7 @@ class PipelineTest(unittest.TestCase):
     def test_recent_joins_newest_first_once_per_account_and_not_for_bumps(self):
         index = {"old": {"j": "2026-12-01T00:00:00"}, "new": {"j": "2026-12-20T00:00:00"},
                  "mid": {"j": "2026-12-10T00:00:00"}, "invited": {"j": "2026-12-21T00:00:00", "seed": True}}
+        self.assertEqual(render.recent_joins({"a": {"j": "2026-12-21T23:06:06Z"}, "b": {"j": "2026-12-21T18:16:08-05:00"}}, 2), ["b", "a"])
         self.assertEqual(render.recent_joins(index, 3), ["invited", "new", "mid"])  # invited count like anyone
         self.assertEqual(render.recent_joins(index, 3, exclude={"invited"}), ["new", "mid", "old"])
         self.run_at(self.now)
