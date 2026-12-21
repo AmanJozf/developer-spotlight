@@ -28,10 +28,13 @@
 <tr><td width="33%" valign="top"><a href="https://github.com/yauhenkavalchuk"><img src="https://raw.githubusercontent.com/zhu-j-faceonlive/developer-spotlight/data/shots/ya/yauhenkavalchuk.jpg?v=dcc4869" width="100%" alt="README of yauhenkavalchuk"></a></td><td width="33%" valign="top"><a href="https://github.com/waylonwalker"><img src="https://raw.githubusercontent.com/zhu-j-faceonlive/developer-spotlight/data/shots/wa/waylonwalker.jpg?v=4b31e78" width="100%" alt="README of waylonwalker"></a></td><td width="33%" valign="top"><a href="https://github.com/warengonzaga"><img src="https://raw.githubusercontent.com/zhu-j-faceonlive/developer-spotlight/data/shots/wa/warengonzaga.jpg?v=f255a6c" width="100%" alt="README of warengonzaga"></a></td></tr>
 </table>
 
-**Join in 60 seconds, from your phone if you like:**
-1. [**Create `profiles/your-username.json`**](https://github.com/zhu-j-faceonlive/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D) (lowercase username) containing `{"v": 1}`.
-2. **Commit changes**, then **Create pull request**. A bot merges it within minutes.
-3. You show up above with a screenshot of your README, your AI verdict and a badge to paste in your own profile.
+**Join in 60 seconds, no git needed, works from your phone:**
+1. [**Click here to open the new-file page**](https://github.com/zhu-j-faceonlive/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D). The content `{"v": 1}` is already filled in.
+2. In the file name, replace `YOUR-USERNAME` with your GitHub username in lowercase (the only thing you type).
+3. Press **Commit changes…**, then **Propose changes**, then **Create pull request**. GitHub makes the fork for you.
+4. A bot merges it within about 5 minutes. You then show up above with a README screenshot, an AI verdict and a badge to paste in your own profile.
+
+Already joined? Open your file again, change `{"v": 1}` to `{"v": 2}` and propose the change, to be judged on your new README.
 
 ## 🎲 Today's categories
 
