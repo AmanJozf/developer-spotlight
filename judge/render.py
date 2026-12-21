@@ -20,6 +20,7 @@ TAGLINE = "AI judges your GitHub profile on things nobody thought were worth jud
 MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 SOURCES = {"image": "🖼 profile image", "details": "👤 profile details", "readme": "📄 README"}
 TOP = 99
+SHOWN = 9  # cards above the fold: three full rows of three
 DIRECTORY_SIZE = 180
 
 
@@ -223,7 +224,7 @@ def build_readme(data, today):
 
 ## 🆕 Just joined
 """]
-    joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(shown, 10)})
+    joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(shown, SHOWN)})
     items = [profile_card(l, (last.get(l) or (None,))[0]) for l in joined]
     if True:
         items.insert(0, {
@@ -250,11 +251,11 @@ def build_readme(data, today):
         out.append("The first categories appear with the first daily run.")
 
     ranked = top_n(shown, TOP)
-    out.append(f"\n## 🏅 Top 10 of {latest}\n")
+    out.append(f"\n## 🏅 Top {SHOWN} of {latest}\n")
     if ranked:
-        out.append(f"The ten best overall scores among {len(ranks)} developers judged on {latest}. "
+        out.append(f"The {SHOWN} best overall scores among {len(ranks)} developers judged on {latest}. "
                    f"Ranks only compare within one day, because every day has new categories. [Full day]({SITE}/days/{latest}.html)\n")
-        out.append(cards_table([profile_card(r["login"], r) for r in ranked[:10]], 3))
+        out.append(cards_table([profile_card(r["login"], r) for r in ranked[:SHOWN]], 3))
     else:
         out.append("Nobody has been judged yet. Be the first.")
 
@@ -270,9 +271,9 @@ def build_readme(data, today):
     else:
         out.append("Winners appear after the first verdicts.")
 
-    if len(ranked) > 10:
-        out.append(f"\n<details>\n<summary><b>Ranks 11 to {len(ranked)}</b> (click to open)</summary>\n")
-        out.append(cards_table([profile_card(r["login"], r) for r in ranked[10:]], 3))
+    if len(ranked) > SHOWN:
+        out.append(f"\n<details>\n<summary><b>Ranks {SHOWN + 1} to {len(ranked)}</b> (click to open)</summary>\n")
+        out.append(cards_table([profile_card(r["login"], r) for r in ranked[SHOWN:]], 3))
         out.append("\n</details>")
 
     pool = eligible(shown)[TOP:TOP + DIRECTORY_SIZE]
@@ -300,18 +301,28 @@ def build_readme(data, today):
 <summary><b>🏅 Put your award in your own profile README</b></summary>
 
 The badge shows your award, score and rank of the day, and updates by itself after each verdict.
-**Won a category?** You get a separate gold winner badge: `{SITE}/winner/your-username.svg`.
 The **top 10 of each day get an @mention** in a new [issue]({REPO_URL}/issues) with their badge ready to paste.
 
+**What you get**
+
+| | |
+|---|---|
+| Rank badge (podium and top 10 get a medal) | <img src="{SITE}/examples/badge.svg" alt="sample badge"> |
+| Gold winner badge, if you win a category | <img src="{SITE}/examples/winner.svg" alt="sample winner badge"> |
+| Card with all the day's scores | <img src="{SITE}/examples/card.svg" width="320" alt="sample card"> |
+
+**Paste into your profile README**
 ```markdown
 [![Developer Spotlight]({SITE}/badge/your-username.svg)]({SITE}/u/?u=your-username)
 ```
 
-Prefer a card with all the scores?
+The card instead of the badge:
 
 ```markdown
 [![Developer Spotlight]({SITE}/card/your-username.svg)]({SITE}/u/?u=your-username)
 ```
+
+Won a category? Your gold badge lives at `{SITE}/winner/your-username.svg`.
 
 </details>
 
@@ -418,9 +429,9 @@ def winner_badge_svg(info):
     left = "Developer Spotlight"
     wins = info["wins"]
     if len(wins) == 1:
-        right = f"🏆 {wins[0]['e']} {_short(wins[0]['f'], 26)} winner · {wins[0]['s']}"
+        right = f"🏆 {wins[0]['e']} {_short(wins[0]['f'], 24)} · {wins[0]['s']}"
     else:
-        right = f"🏆 {len(wins)} category wins · {info['date']}"
+        right = f"🏆 {len(wins)} category wins"
     lw, rw = int(_width(left)) + 20, int(_width(right)) + 20
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{lw + rw}" height="24" role="img" aria-label="{esc(left)}: {esc(right)}">'
@@ -430,6 +441,17 @@ def winner_badge_svg(info):
         f'<g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">'
         f'<text x="{lw / 2}" y="16" fill="#fde68a">🔦 {esc(left)}</text>'
         f'<text x="{lw + rw / 2}" y="16" font-weight="bold" fill="#2b1c00">{esc(right)}</text></g></svg>')
+
+
+def sample_svgs():
+    """Static examples shown in the README and on the site, so people see what they would get."""
+    entry = {"t": "The Silent Shadow Profile", "e": "🥷", "s": 92.4}
+    rec = {"title": "The Silent Shadow Profile", "emoji": "🥷", "overall": 92.4, "date": "2026-12-21",
+           "scores": [{"f": f, "s": v} for f, v in (("Avatar Monochrome Mystery", 94), ("Excessive Badge Density", 88),
+                                                    ("Greeting Card Energy", 97), ("Corner Shadow Depth", 91))]}
+    win = {"date": "2026-12-21", "wins": [{"f": "Greeting Card Energy", "e": "💌", "s": 97}]}
+    return {"badge": badge_svg(entry, (1, 128)), "rank-badge": badge_svg(entry, (7, 128)),
+            "winner": winner_badge_svg(win), "card": card_svg("your-username", rec, (1, 128))}
 
 
 def card_svg(login, rec, rank=None):
@@ -501,7 +523,7 @@ a.card:hover{background:var(--panel2);text-decoration:none}
 .bars em i{display:block;height:100%;background:var(--g)}.bars b{color:var(--text);text-align:right;font-weight:550}
 .bars small{grid-column:1/-1;color:var(--dim);margin:-2px 0 4px}
 .wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
-.win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}.win h3{margin:0 0 8px;font-size:14px;font-weight:600}.win .who{display:flex;gap:10px;align-items:center;margin-bottom:6px;color:var(--text)}.win .who img{border-radius:50%}.win p{margin:0;color:var(--dim);font-size:13px}.wbadge{display:block;height:22px;margin-top:10px}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}.win h3{margin:0 0 8px;font-size:14px;font-weight:600}.win .who{display:flex;gap:10px;align-items:center;margin-bottom:6px;color:var(--text)}.win .who img{border-radius:50%}.win p{margin:0;color:var(--dim);font-size:13px}.wbadge{display:block;max-width:100%;height:auto;margin-top:10px}
 .search{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14.5px;margin:0 0 14px;outline:none}.search:focus{border-color:var(--a)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .mem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center;color:var(--text);min-width:0}.mem:hover{background:var(--panel2);text-decoration:none}
@@ -707,7 +729,7 @@ def site(data, out, today):
         f'<div class="stats"><div class="stat"><b>{len(index)}</b>developers</div>'
         f'<div class="stat"><b>{verdicts}</b>verdicts</div><div class="stat"><b>{len(days)}</b>days</div></div></div>',
     ]
-    joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(recs, 10)})
+    joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(recs, SHOWN)})
     cards = [shot_card(l, (last_v.get(l) or (None,))[0], shot_url(shots, l), ranks.get(last_v.get(l, (0, ""))[1], {}).get(l)) for l in joined]
     cards.insert(0, f'<a class="pcard cta" href="{join}"><div class="plus">+</div><b>Your profile could be here</b>'
                  '<p>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</p></a>')
@@ -723,8 +745,8 @@ def site(data, out, today):
     if ranked:
         def pc(r):
             return shot_card(r["login"], r, shot_url(shots, r["login"]), ranks[latest].get(r["login"]))
-        body.append(f'<h2 id="top">🏅 Top 10 of {latest}</h2><p class="sub">The ten best overall scores among {len(ranks.get(latest, {}))} developers. '
-                    'Ranks only compare within one day.</p><div class="pcards three">' + "".join(pc(r) for r in ranked[:10]) + "</div>")
+        body.append(f'<h2 id="top">🏅 Top {SHOWN} of {latest}</h2><p class="sub">The {SHOWN} best overall scores among {len(ranks.get(latest, {}))} developers. '
+                    'Ranks only compare within one day.</p><div class="pcards three">' + "".join(pc(r) for r in ranked[:SHOWN]) + "</div>")
         wins = winners(recs, fac)
         if wins:
             body.append('<h2 id="winners">🥇 Category winners</h2><p class="sub">The highest score in each category of the day. Winners get their own gold badge.</p><div class="wins">'
@@ -733,9 +755,9 @@ def site(data, out, today):
                                   f'<b>@{esc(r["login"])}</b><span class="chip">{sc["s"]}</span></a><p>{esc(sc["r"])}</p>'
                                   f'<img class="wbadge" src="winner/{esc(r["login"])}.svg" alt="winner badge" loading="lazy"></div>'
                                   for f, r, sc in wins) + "</div>")
-        if len(ranked) > 10:
-            body.append(f'<details class="cats"><summary><span>Ranks 11 to {len(ranked)}</span><em>show</em></summary>'
-                        '<div class="pcards three" style="margin-top:12px">' + "".join(pc(r) for r in ranked[10:]) + "</div></details>")
+        if len(ranked) > SHOWN:
+            body.append(f'<details class="cats"><summary><span>Ranks {SHOWN + 1} to {len(ranked)}</span><em>show</em></summary>'
+                        '<div class="pcards three" style="margin-top:12px">' + "".join(pc(r) for r in ranked[SHOWN:]) + "</div></details>")
     else:
         body.append('<h2>Nobody has been judged yet</h2><p class="sub">Be the first.</p>')
     body.append(f'<h2 id="everyone">👥 Everyone who joined</h2><p class="sub">{len(index)} developers.</p>'
@@ -803,6 +825,10 @@ def site(data, out, today):
             dest = out / "api" / "u" / f.parent.name
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f.name).write_text(json.dumps(u, ensure_ascii=False), encoding="utf-8")
+
+    (out / "examples").mkdir(parents=True, exist_ok=True)
+    for name, svg in sample_svgs().items():
+        (out / "examples" / f"{name}.svg").write_text(svg, encoding="utf-8")
 
     # Gold badges for category winners.
     (out / "winner").mkdir(parents=True, exist_ok=True)

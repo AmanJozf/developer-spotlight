@@ -41,10 +41,10 @@ def main():
         active = pipeline.read_json(Path(args.data) / "active.json", {})
         last = render.latest_verdicts(days)
         ranked = [r["login"] for r in render.top_n(days.get(date, []), render.TOP)]
-        targets = {}  # in priority order: newest joins and the top 10 get a tall shot, the rest a thumbnail
-        for l in render.recent_joins(index, 5, exclude=set(ranked[:10])) + ranked[:10]:
+        targets = {}  # in priority order: newest joins and the top cards get a tall shot, the rest a thumbnail
+        for l in render.recent_joins(index, 5, exclude=set(ranked[:render.SHOWN])) + ranked[:render.SHOWN]:
             targets.setdefault(l, True)
-        for l in ranked[10:]:
+        for l in ranked[render.SHOWN:]:
             targets.setdefault(l, False)
         shots.capture(args.data, {l: (last[l][0].get("readme_sha"), full) for l, full in targets.items() if l in last}, limit=30)
     text, used = render.build_readme(args.data, date)
