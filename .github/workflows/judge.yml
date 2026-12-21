@@ -1,0 +1,86 @@
+name: judge
+
+# The only workflow that holds the Gemini key and the only writer of results.
+# Runs hourly and right after each merged join. It runs code from the default
+# branch only, never from a pull request.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# One run at a time. A run that arrives meanwhile waits, then picks up everything new.
+concurrency:
+  group: judge
+  cancel-in-progress: false
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Open the data branch
+        run: |
+          git config user.name "developer-spotlight-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin data; then
+            git worktree add -B data data origin/data
+          else
+            git worktree add --detach data
+            git -C data checkout --orphan data
+            git -C data rm -rfq .
+          fi
+
+      - name: Judge
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          MAX_EVALS_PER_DAY: ${{ vars.MAX_EVALS_PER_DAY }}
+          MAX_EVALS_PER_RUN: ${{ vars.MAX_EVALS_PER_RUN }}
+          MAX_README_DEVS: ${{ vars.MAX_README_DEVS }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m judge run --data data --site _site
+
+      - name: Save results
+        run: |
+          cd data
+          git add -A
+          git diff --cached --quiet || git commit -qm "results $(date -u '+%F %H:%M')"
+          git push origin data
+
+      - name: Save README
+        run: |
+          git add README.md
+          git diff --cached --quiet && exit 0
+          git commit -qm "readme $(date -u '+%F %H:%M')"
+          for i in 1 2 3; do
+            git pull -q --rebase origin "${{ github.event.repository.default_branch }}" && \
+            git push origin "HEAD:${{ github.event.repository.default_branch }}" && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

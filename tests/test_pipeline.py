@@ -1,0 +1,130 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from judge import pipeline, render
+from judge.ai import Declined, Mock
+from judge.github import mock_profiles
+
+EVIL = '<script>alert(1)</script> **bold** [x](http://evil) | `code`'
+
+
+class EvilAI(Mock):
+    """A model that was talked into emitting markup."""
+
+    def judge(self, factors, profile):
+        raw, model = super().judge(factors, profile)
+        raw["title"], raw["verdict"] = EVIL, EVIL + "\nsecond line\x00"
+        raw["scores"][0]["score"] = 9999
+        return raw, model
+
+
+class DecliningAI(Mock):
+    def judge(self, factors, profile):
+        raise Declined("SAFETY")
+
+
+class PipelineTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.data, self.profiles, self.site = self.root / "data", self.root / "profiles", self.root / "_site"
+        self.profiles.mkdir()
+        self.now = datetime(2026, 12, 21, 10, tzinfo=timezone.utc)
+        for name in ("alice", "bob", "carol"):
+            self.join(name, 1)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def join(self, name, v):
+        (self.profiles / f"{name}.json").write_text(json.dumps({"v": v}))
+
+    def run_at(self, now, ai=None):
+        return pipeline.run(self.data, self.root, self.profiles, ai or Mock(), mock_profiles, now=now, mock=True)
+
+    def day(self, date):
+        return pipeline.read_day(self.data, date)
+
+    def test_everyone_active_is_judged_once_a_day(self):
+        self.run_at(self.now)
+        self.run_at(self.now + timedelta(hours=1))
+        self.assertEqual(set(self.day("2026-12-21")), {"alice", "bob", "carol"})
+        lines = (self.data / "days" / "2026-12-21.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lines), 3)
+        self.run_at(self.now + timedelta(days=1))
+        self.assertEqual(len(self.day("2026-12-22")), 3)
+
+    def test_submission_expires_after_seven_days_until_bumped(self):
+        self.run_at(self.now)
+        later = self.now + timedelta(days=8)
+        self.run_at(later)
+        self.assertEqual(self.day("2026-12-29"), {})
+        self.join("bob", 2)
+        self.run_at(later + timedelta(hours=1))
+        self.assertEqual(set(self.day("2026-12-29")), {"bob"})
+
+    def test_factors_are_fixed_for_the_day_and_never_hand_written(self):
+        self.run_at(self.now)
+        first = (self.data / "factors" / "2026-12-21.json").read_text(encoding="utf-8")
+        self.run_at(self.now + timedelta(hours=2))
+        self.assertEqual(first, (self.data / "factors" / "2026-12-21.json").read_text(encoding="utf-8"))
+
+        class Broken(Mock):
+            def factors(self, date, recent):
+                raise RuntimeError("quota")
+        self.run_at(self.now + timedelta(days=1), Broken())
+        reused = json.loads((self.data / "factors" / "2026-12-22.json").read_text(encoding="utf-8"))
+        self.assertEqual(reused["source"], "reused from 2026-12-21")
+
+    def test_leaving_removes_a_member_everywhere(self):
+        self.run_at(self.now)
+        (self.profiles / "carol.json").unlink()
+        self.run_at(self.now + timedelta(hours=1))
+        render.site(self.data, self.site, "2026-12-21")
+        self.assertFalse((self.site / "badge" / "carol.svg").exists())
+        self.assertFalse((self.site / "api" / "u" / "ca" / "carol.json").exists())
+        self.assertNotIn("carol", (self.site / "days" / "2026-12-21.html").read_text(encoding="utf-8"))
+        self.assertNotIn("carol", render.readme(self.data, "2026-12-21"))
+
+    def test_bad_filenames_and_contents_are_ignored(self):
+        (self.profiles / "Not_A_Login!.json").write_text('{"v": 1}')
+        (self.profiles / "dave.json").write_text('{"v": "1"}')
+        (self.profiles / "erin.json").write_text('[1]')
+        self.run_at(self.now)
+        self.assertEqual(set(self.day("2026-12-21")), {"alice", "bob", "carol"})
+
+    def test_model_output_is_escaped_everywhere(self):
+        self.run_at(self.now, EvilAI())
+        rec = self.day("2026-12-21")["alice"]
+        self.assertEqual(rec["scores"][0]["s"], 100)
+        self.assertNotIn("\n", rec["verdict"])
+        render.site(self.data, self.site, "2026-12-21")
+        readme = render.readme(self.data, "2026-12-21")
+        pages = [readme] + [p.read_text(encoding="utf-8") for p in self.site.rglob("*") if p.suffix in (".html", ".svg")]
+        for text in pages:
+            self.assertNotIn("<script>alert", text)
+        self.assertNotIn("**bold**", readme)
+        self.assertNotIn("](http://evil)", readme)
+
+    def test_declined_profiles_are_not_retried_the_same_day(self):
+        self.run_at(self.now, DecliningAI())
+        self.run_at(self.now + timedelta(hours=1))
+        recs = self.day("2026-12-21")
+        self.assertTrue(all(r.get("declined") for r in recs.values()))
+        render.site(self.data, self.site, "2026-12-21")
+        self.assertIn("declined", (self.site / "days" / "2026-12-21.html").read_text(encoding="utf-8"))
+
+    def test_site_has_a_page_per_day_and_a_badge_per_member(self):
+        self.run_at(self.now)
+        self.run_at(self.now + timedelta(days=1))
+        render.site(self.data, self.site, "2026-12-22")
+        for rel in ("index.html", "days/index.html", "days/2026-12-21.html", "days/2026-12-22.html",
+                    "u/index.html", "badge/alice.svg", "card/alice.svg", "api/u/al/alice.json"):
+            self.assertTrue((self.site / rel).exists(), rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

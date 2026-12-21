@@ -1,0 +1,63 @@
+<div align="center">
+
+# 🔦 Developer Spotlight
+
+### AI judges your GitHub profile on things nobody thought were worth judging.
+
+**New categories every day, invented by the AI. Every developer deserves to be discovered.**
+
+[**Join in 60 seconds**](#-join) · [**Today's verdicts**](https://zhu-j-faceonlive.github.io/developer-spotlight/) · [**Every past day**](https://zhu-j-faceonlive.github.io/developer-spotlight/days/)
+
+`0` developers · `0` verdicts · `0` days
+
+</div>
+
+## 🎲 Categories of 2026-12-21
+
+The first categories appear with the first daily run.
+
+## ✨ Discovered on 2026-12-21
+
+Nobody has been judged yet. Be the first.
+
+## 🚀 Join
+
+No install, no sign-up, works from your phone.
+
+1. [**Create your file**](https://github.com/zhu-j-faceonlive/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D) in `profiles/`. Name it `your-username.json` (your GitHub username, lowercase). Content: `{"v": 1}`
+2. Click **Commit changes**, then **Create pull request**. A bot checks it and merges it within a minute.
+3. Your verdict shows up at `https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=your-username` a few minutes later.
+
+You are then judged **once a day for 7 days**, each day on that day's new categories.
+
+**Changed your README or avatar? Want back in after 7 days?** Edit your file and raise the number: `{"v": 2}`. That starts a fresh 7 days.
+
+**Want out?** Delete your file with a pull request. Your verdicts disappear from the site.
+
+## 🏅 Put your award in your profile README
+
+```markdown
+[![Developer Spotlight](https://zhu-j-faceonlive.github.io/developer-spotlight/badge/your-username.svg)](https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=your-username)
+```
+
+```markdown
+[![Developer Spotlight](https://zhu-j-faceonlive.github.io/developer-spotlight/card/your-username.svg)](https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=your-username)
+```
+
+Both update by themselves after each verdict.
+
+## 👥 Everyone who joined
+
+This wall is waiting for its first face.
+
+## 🔍 How it works
+
+- **What is judged:** your profile README, avatar image, display name and bio. Nothing else.
+- **What is ignored:** stars, followers, sponsors, contribution counts. The judge is told to disregard them.
+- **Who is judged:** only people who added themselves. Everyone active is judged every day; who gets shown on this page is a random pick seeded by the date.
+- **The categories:** invented by the AI once a day and saved before anyone is judged. See [`prompts/`](prompts/).
+- **Everything is public:** the code, both prompts, and every result on the [`data` branch](https://github.com/zhu-j-faceonlive/developer-spotlight/tree/data). The only secret is the API key.
+- **Past days never change:** each day has a permanent page under [`https://zhu-j-faceonlive.github.io/developer-spotlight/days/`](https://zhu-j-faceonlive.github.io/developer-spotlight/days/).
+
+Verdicts are AI-written entertainment about a README, not statements of fact about a person.
+Run your own copy: see [CONTRIBUTING.md](CONTRIBUTING.md).
