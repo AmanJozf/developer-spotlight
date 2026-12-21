@@ -561,7 +561,7 @@ details.cats[open]{padding-bottom:14px}
 .badgebox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 18px}
 .snipbox{padding:16px 0;border-bottom:1px solid var(--line)}.snipbox:last-child{border-bottom:0}
 .sniphead b{display:block;font-size:14px;font-weight:600}.sniphead span{display:block;color:var(--dim);font-size:13px;margin:2px 0 10px}
-.snippv{display:block;max-width:100%;margin:0 0 10px}.snipbox:first-child .snippv{height:24px}
+.snippv{display:block;max-width:100%;margin:0 auto 12px;height:auto}.snipbox:first-child .snippv{height:24px;width:auto}
 .snip{display:flex;gap:8px;align-items:center;text-align:left}
 .snip code{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:#c9cbd8;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3a3a46 transparent}
 .copy{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 13px;cursor:pointer;font-size:12.5px}.copy:hover{background:rgba(255,255,255,.1)}
