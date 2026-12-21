@@ -1,16 +1,22 @@
 name: judge
 
-# The only workflow that holds the Gemini key and the only writer of results.
-# Runs hourly and right after each merged join. It runs code from the default
-# branch only, never from a pull request.
+# The whole machine in one job, every 10 minutes:
+#   1. merge valid "add me" pull requests
+#   2. judge everyone who is due
+#   3. save results, README and the Pages site
+#
+# SECURITY: this job has write access and the Gemini key. It only ever runs
+# code from the default branch. Pull requests are read through the API and
+# treated as data. Never check out or execute pull request content here.
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  pull-requests: write
   pages: write
   id-token: write
 
@@ -27,6 +33,91 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Merge join requests
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const base = context.payload.repository.default_branch;
+            const site = `https://${owner.toLowerCase()}.github.io/${repo}`;
+            const MAX = 150;  // per run, to stay inside the API rate limit
+            const prs = await github.paginate(github.rest.pulls.list,
+              { owner, repo, state: 'open', base, sort: 'created', direction: 'asc', per_page: 100 });
+            let handled = 0;
+
+            for (const pr of prs) {
+              if (handled >= MAX) break;
+              const files = await github.rest.pulls.listFiles({ owner, repo, pull_number: pr.number, per_page: 5 });
+              // Pull requests that do not touch profiles/ are code changes for a human.
+              if (!files.data.some(f => f.filename.startsWith('profiles/'))) continue;
+              handled++;
+
+              const login = pr.user.login.toLowerCase();
+              const want = `profiles/${login}.json`;
+              const marker = `<!-- spotlight ${pr.head.sha} -->`;
+              const say = body => github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });
+              const reject = async why => {
+                // Say it once per pushed commit, not on every run.
+                const comments = await github.rest.issues.listComments({ owner, repo, issue_number: pr.number, per_page: 100 });
+                if (comments.data.some(c => c.body.includes(marker))) return;
+                await say(`This could not be merged automatically: ${why}\n\n` +
+                  `Your pull request must change exactly one file, \`${want}\`, containing \`{"v": 1}\` ` +
+                  `(or a higher number than before). Fix it in this same pull request and it is checked again within minutes.\n${marker}`);
+              };
+              const readV = async (o, r, ref) => {
+                const res = await github.rest.repos.getContent({ owner: o, repo: r, path: want, ref });
+                if (Array.isArray(res.data) || res.data.type !== 'file' || res.data.size > 100) return null;
+                let obj;
+                try { obj = JSON.parse(Buffer.from(res.data.content, 'base64').toString('utf8')); } catch { return null; }
+                const ok = obj && typeof obj === 'object' && !Array.isArray(obj) &&
+                  Object.keys(obj).length === 1 && Number.isInteger(obj.v) && obj.v >= 1 && obj.v <= 1000000;
+                return ok ? obj.v : null;
+              };
+
+              try {
+                if (pr.user.type !== 'User') { await reject('only personal accounts can join.'); continue; }
+                if (!pr.head.repo) { await reject('the fork this came from no longer exists.'); continue; }
+                if (files.data.length !== 1 || files.data[0].filename !== want) {
+                  await reject(`it may only touch your own file. You are \`${pr.user.login}\`, so that file is \`${want}\` (lowercase).`);
+                  continue;
+                }
+                const status = files.data[0].status;
+                if (!['added', 'modified', 'removed'].includes(status)) { await reject(`unsupported change (${status}).`); continue; }
+
+                if (status !== 'removed') {
+                  const v = await readV(pr.head.repo.owner.login, pr.head.repo.name, pr.head.sha);
+                  if (v === null) { await reject('the file must contain exactly `{"v": N}` with N a whole number of 1 or more.'); continue; }
+                  if (status === 'modified') {
+                    let old = 0;
+                    try { old = (await readV(owner, repo, base)) ?? 0; } catch { old = 0; }
+                    if (v <= old) { await reject(`the number must go up. It is ${old} now, so use ${old + 1}.`); continue; }
+                  }
+                }
+
+                try {
+                  // `sha` makes the merge fail if the branch changed after these checks.
+                  await github.rest.pulls.merge({ owner, repo, pull_number: pr.number, sha: pr.head.sha,
+                    merge_method: 'squash', commit_title: `${status === 'removed' ? 'leave' : 'join'}: ${login} (#${pr.number})` });
+                } catch (e) {
+                  await reject(`GitHub refused the merge (${e.message}). Updating your fork and trying again usually fixes it.`);
+                  continue;
+                }
+
+                if (status === 'removed') {
+                  await say('Merged. Your verdicts disappear from the site within minutes.');
+                } else {
+                  await say(`Merged. Welcome, @${pr.user.login}!\n\n` +
+                    `The AI is judging you right now, and then once a day for 7 days on each day's new categories.\n\n` +
+                    `**Your page:** ${site}/u/?u=${login}\n\n` +
+                    `**Badge for your profile README:**\n` +
+                    '```markdown\n' + `[![Developer Spotlight](${site}/badge/${login}.svg)](${site}/u/?u=${login})\n` + '```\n' +
+                    `Changed your README later? Raise the number in \`${want}\` to be judged again.`);
+                }
+              } catch (e) {
+                core.warning(`#${pr.number}: ${e.message}`);
+              }
+            }
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -60,11 +151,14 @@ jobs:
         run: python -m judge run --data data --site _site
 
       - name: Save results
+        id: results
         run: |
           cd data
           git add -A
-          git diff --cached --quiet || git commit -qm "results $(date -u '+%F %H:%M')"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -qm "results $(date -u '+%F %H:%M')"
           git push origin data
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Save README
         run: |
@@ -78,9 +172,12 @@ jobs:
           done
           exit 1
 
-      - uses: actions/upload-pages-artifact@v3
+      # The site only changes when results do.
+      - if: steps.results.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
-      - id: deploy
+      - if: steps.results.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        id: deploy
         uses: actions/deploy-pages@v4

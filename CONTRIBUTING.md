@@ -39,8 +39,7 @@ There are no dependencies beyond Python 3.12.
 | `judge/ai.py` | The two Gemini calls |
 | `judge/github.py` | Fetches README, bio and avatar |
 | `judge/render.py` | README, Pages site, badges, cards |
-| `.github/workflows/join.yml` | Validates and merges join pull requests |
-| `.github/workflows/judge.yml` | Hourly run: judge, save, publish |
+| `.github/workflows/judge.yml` | Every 10 minutes: merge join requests, judge, save, publish |
 
 Results live on the `data` branch, so the main branch stays small.
 
@@ -49,8 +48,7 @@ Results live on the `data` branch, so the main branch stays small.
 - There is no hand-written list of categories, and none may be added. The AI
   invents them daily.
 - Stars, followers and other popularity numbers must never reach a score.
-- `join.yml` must never check out or run pull request code. It holds write access.
-- Only `judge.yml` may use the Gemini key.
+- `judge.yml` must never check out or run pull request code. It holds write access and the key.
 - Text from profiles and from the model is untrusted. Escape it wherever it is
   written out (`esc` and `mdesc` in `render.py`).
 - Bump `PROMPT_VERSION` in `judge/__init__.py` when you change a prompt.

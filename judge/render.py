@@ -116,8 +116,8 @@ def readme(data, today):
 No install, no sign-up, works from your phone.
 
 1. [**Create your file**]({join}) in `profiles/`. Name it `your-username.json` (your GitHub username, lowercase). Content: `{{"v": 1}}`
-2. Click **Commit changes**, then **Create pull request**. A bot checks it and merges it within a minute.
-3. Your verdict shows up at `{SITE}/u/?u=your-username` a few minutes later.
+2. Click **Commit changes**, then **Create pull request**. A bot checks it and merges it within about 10 minutes.
+3. Your verdict shows up at `{SITE}/u/?u=your-username` shortly after that.
 
 You are then judged **once a day for {ACTIVE_DAYS} days**, each day on that day's new categories.
 
