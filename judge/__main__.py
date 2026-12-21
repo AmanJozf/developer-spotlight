@@ -42,7 +42,7 @@ def main():
         last = render.latest_verdicts(days)
         ranked = [r["login"] for r in render.top_n(days.get(date, []), render.TOP)]
         targets = {}  # in priority order: newest joins and the top 10 get a tall shot, the rest a thumbnail
-        for l in render.recent_joins(index, 5) + ranked[:10]:
+        for l in render.recent_joins(index, 5, exclude=set(ranked[:10])) + ranked[:10]:
             targets.setdefault(l, True)
         for l in ranked[10:]:
             targets.setdefault(l, False)

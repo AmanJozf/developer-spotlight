@@ -133,15 +133,15 @@ def latest_verdicts(days):
     return last
 
 
-def recent_joins(index, count):
+def recent_joins(index, count, exclude=()):
     """The newest members, newest first. Each account counts once, by when its file first landed
     (a version bump never moves it). Real submissions come first; while there are fewer than
     `count` of them, the invited developers fill the remaining slots so the block is never bare."""
     def newest(logins):
         return sorted(logins, key=lambda l: (index[l].get("j") or "", l), reverse=True)
     real = newest(l for l in index if not index[l].get("seed"))[:count]
-    if len(real) < count:
-        real += newest(l for l in index if index[l].get("seed"))[:count - len(real)]
+    if len(real) < count:  # fill with invited developers who are not already shown elsewhere (the top 10)
+        real += newest(l for l in index if index[l].get("seed") and l not in exclude)[:count - len(real)]
     return real
 
 
@@ -223,7 +223,7 @@ def build_readme(data, today):
 
 ## 🆕 Just joined
 """]
-    joined = recent_joins(index, 5)
+    joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(shown, 10)})
     items = [profile_card(l, (last.get(l) or (None,))[0]) for l in joined]
     if True:
         items.insert(0, {
@@ -707,7 +707,7 @@ def site(data, out, today):
         f'<div class="stats"><div class="stat"><b>{len(index)}</b>developers</div>'
         f'<div class="stat"><b>{verdicts}</b>verdicts</div><div class="stat"><b>{len(days)}</b>days</div></div></div>',
     ]
-    joined = recent_joins(index, 5)
+    joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(recs, 10)})
     cards = [shot_card(l, (last_v.get(l) or (None,))[0], shot_url(shots, l), ranks.get(last_v.get(l, (0, ""))[1], {}).get(l)) for l in joined]
     cards.insert(0, f'<a class="pcard cta" href="{join}"><div class="plus">+</div><b>Your profile could be here</b>'
                  '<p>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</p></a>')
