@@ -7,18 +7,20 @@ from pathlib import Path
 
 from .pipeline import read_json, write_json
 
-WIDTH, MAX_HEIGHT = 760, 440
+WIDTH, THUMB_HEIGHT, FULL_HEIGHT = 760, 440, 1800
+VERSION = ":2"  # bump to retake every screenshot
 
 
-def shot_path(data, login):
-    return Path(data) / "shots" / login[:2] / f"{login}.jpg"
+
+def shot_path(data, login, full=False):
+    return Path(data) / "shots" / login[:2] / (f"{login}-full.jpg" if full else f"{login}.jpg")
 
 
 def capture(data, targets, limit=10):
     """targets: {login: readme_sha}. Re-shoots only when the README changed."""
     data = Path(data)
     index = read_json(data / "shots" / "index.json", {})
-    todo = [(l, s) for l, s in targets.items() if s and index.get(l) != s][:limit]
+    todo = [(l, s) for l, s in targets.items() if s and index.get(l) != s + VERSION][:limit]
     if not todo:
         return 0
     try:
@@ -47,12 +49,12 @@ def capture(data, targets, limit=10):
                 }""")
                 if box["width"] < 100 or box["height"] < 20:
                     continue
-                path = shot_path(data, login)
-                path.parent.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(path), type="jpeg", quality=72, full_page=True,
-                                clip={"x": box["x"], "y": box["y"], "width": min(box["width"], WIDTH),
-                                      "height": min(box["height"], MAX_HEIGHT)})
-                index[login] = sha
+                shot_path(data, login).parent.mkdir(parents=True, exist_ok=True)
+                for full, cap in ((True, FULL_HEIGHT), (False, THUMB_HEIGHT)):
+                    page.screenshot(path=str(shot_path(data, login, full)), type="jpeg", quality=72, full_page=True,
+                                    clip={"x": box["x"], "y": box["y"], "width": min(box["width"], WIDTH),
+                                          "height": min(box["height"], cap)})
+                index[login] = sha + VERSION
                 done += 1
             except Exception as e:
                 print(f"  screenshot {login}: {str(e)[:120]}")

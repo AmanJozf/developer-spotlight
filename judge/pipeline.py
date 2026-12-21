@@ -120,6 +120,11 @@ def sync(data, root, profiles, now, full=False):
         if entry.get("v") != version or reclaimed:  # new member, or a re-submission
             entry["v"] = version
             active[login] = now.isoformat(timespec="seconds")
+    for login, entry in index.items():  # join time: when the file first landed, never reset by a version bump
+        if "j" not in entry:
+            added = _git(root, "log", "--diff-filter=A", "--format=%cI", "-1", "--", f"profiles/{login}.json")
+            entry["j"] = (added.stdout.strip() if added.returncode == 0 and added.stdout.strip()
+                          else now.isoformat(timespec="seconds"))
     cutoff = now - timedelta(days=ACTIVE_DAYS)
     active = {l: t for l, t in active.items() if l in index and datetime.fromisoformat(t) > cutoff}
     if head:
@@ -219,6 +224,11 @@ def judge_one(ai, factors, profile, mock):
 def judge(data, ai, fetch, token, factors, index, active, date, now, mock=False):
     data = Path(data)
     done = read_day(data, date)
+    # A member who left and came back today still has a verdict on file: rebuild their profile data from it.
+    for login, rec in done.items():
+        if login in index and not user_path(data, login).exists():
+            record_user(data, index, active, rec)
+    write_json(data / "index.json", index)
     # Members who have never had a verdict go first, then oldest submission.
     pending = sorted((l for l in active if l not in done),
                      key=lambda l: (index[l].get("d") is not None, active[l]))

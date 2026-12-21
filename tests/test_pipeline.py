@@ -150,6 +150,26 @@ class PipelineTest(unittest.TestCase):
         self.assertIsNone(notify.notify_yesterday(self.data, "t", later, fake))  # only once
         self.assertEqual(len(sent), 1)
 
+    def test_member_who_leaves_and_returns_the_same_day_keeps_a_working_profile(self):
+        self.run_at(self.now)
+        (self.profiles / "bob.json").unlink()
+        self.run_at(self.now + timedelta(hours=1))
+        self.assertFalse(pipeline.user_path(self.data, "bob").exists())
+        self.join("bob", 1)
+        self.run_at(self.now + timedelta(hours=2))
+        self.assertTrue(pipeline.user_path(self.data, "bob").exists())
+        self.assertEqual(len(self.day("2026-12-21")), 3)  # not judged a second time
+
+    def test_recent_joins_newest_first_once_per_account_and_not_for_bumps(self):
+        index = {"old": {"j": "2026-12-01T00:00:00"}, "new": {"j": "2026-12-20T00:00:00"},
+                 "mid": {"j": "2026-12-10T00:00:00"}, "invited": {"j": "2026-12-21T00:00:00", "seed": True}}
+        self.assertEqual(render.recent_joins(index, 10), ["new", "mid", "old"])
+        self.run_at(self.now)
+        before = pipeline.read_json(self.data / "index.json", {})["alice"]["j"]
+        self.join("alice", 2)
+        self.run_at(self.now + timedelta(days=2))
+        self.assertEqual(pipeline.read_json(self.data / "index.json", {})["alice"]["j"], before)
+
 
 if __name__ == "__main__":
     unittest.main()
