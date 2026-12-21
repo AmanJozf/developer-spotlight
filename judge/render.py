@@ -207,7 +207,7 @@ def build_readme(data, today):
     joined = recent_joins(index, 5)
     items = [profile_card(l, (last.get(l) or (None,))[0]) for l in joined]
     if True:
-        items.append({
+        items.insert(0, {
             "head": f'<a href="{join}"><b>👋 Your profile could be here</b></a>',
             "text": "<sub><i>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</i></sub>",
             "shot": f'<a href="{join}"><b>➕ Join now</b></a>'})
@@ -603,7 +603,7 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
-  if(d.shot){const a2=el('a',null,'shotbox');a2.href='https://github.com/'+u;a2.target='_blank';a2.rel='noopener';const si=el('img');si.src=d.shot;si.alt='README of '+u;si.loading='lazy';a2.append(si);ss.append(a2)}
+  if(d.shot){const a2=el('a',null,'shotbox');a2.href='https://github.com/'+u;a2.target='_blank';a2.rel='noopener';const si=el('img');si.src=d.shot;si.alt='README of '+u;a2.append(si);ss.append(a2)}
   else{const n=el('div',null,'shotnote');n.append('Screenshots are taken for new and spotlighted developers. ');const g=el('a','View the profile on GitHub →');g.href='https://github.com/'+u;n.append(g);ss.append(n)}
   wrap.append(ss);
 
@@ -664,7 +664,7 @@ def site(data, out, today):
     ]
     joined = recent_joins(index, 5)
     cards = [shot_card(l, (last_v.get(l) or (None,))[0], shot_url(shots, l), ranks.get(last_v.get(l, (0, ""))[1], {}).get(l)) for l in joined]
-    cards.append(f'<a class="pcard cta" href="{join}"><div class="plus">+</div><b>Your profile could be here</b>'
+    cards.insert(0, f'<a class="pcard cta" href="{join}"><div class="plus">+</div><b>Your profile could be here</b>'
                  '<p>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</p></a>')
     body.append('<h2 id="joined">🆕 Just joined</h2><p class="sub">The newest submissions, judged within minutes.</p>'
                 '<div class="pcards three">' + "".join(cards) + "</div>")
