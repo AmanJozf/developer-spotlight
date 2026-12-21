@@ -16,10 +16,6 @@ permissions:
   pull-requests: write
   actions: write
 
-concurrency:
-  group: join-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   join:
     runs-on: ubuntu-latest
