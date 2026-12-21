@@ -33,8 +33,8 @@ Nobody has been judged yet. Be the first.
 No install, no sign-up, works from your phone.
 
 1. [**Create your file**](https://github.com/zhu-j-faceonlive/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D) in `profiles/`. Name it `your-username.json` (your GitHub username, lowercase). Content: `{"v": 1}`
-2. Click **Commit changes**, then **Create pull request**. A bot checks it and merges it within a minute.
-3. Your verdict shows up at `https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=your-username` a few minutes later.
+2. Click **Commit changes**, then **Create pull request**. A bot checks it and merges it within about 10 minutes.
+3. Your verdict shows up at `https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=your-username` shortly after that.
 
 You are then judged **once a day for 7 days**, each day on that day's new categories.
 
