@@ -2,7 +2,14 @@
 
 ## Joining, re-entering, leaving
 
-All three are a pull request that touches one file: `profiles/<your-username>.json`
+Easiest way to join, with no git and no terminal (works on a phone):
+
+1. Open [this prefilled new-file page](https://github.com/zhu-j-faceonlive/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D).
+2. In the file name, replace `YOUR-USERNAME` with your GitHub username, lowercase.
+3. Press **Commit changes…**, then **Propose changes**, then **Create pull request**. GitHub forks the repo for you.
+4. A bot merges it within about 5 minutes.
+
+Joining, re-entering and leaving are all a pull request that touches one file: `profiles/<your-username>.json`
 (lowercase). A bot merges it without a human when it is valid.
 
 | You want to | Do this |

@@ -233,10 +233,13 @@ def build_readme(data, today):
             "shot": f'<a href="{join}"><b>➕ Join now</b></a>'})
     out.append(cards_table(items, 3))
     out.append(f"""
-**Join in 60 seconds, from your phone if you like:**
-1. [**Create `profiles/your-username.json`**]({join}) (lowercase username) containing `{{"v": 1}}`.
-2. **Commit changes**, then **Create pull request**. A bot merges it within minutes.
-3. You show up above with a screenshot of your README, your AI verdict and a badge to paste in your own profile.
+**Join in 60 seconds, no git needed, works from your phone:**
+1. [**Click here to open the new-file page**]({join}). The content `{{"v": 1}}` is already filled in.
+2. In the file name, replace `YOUR-USERNAME` with your GitHub username in lowercase (the only thing you type).
+3. Press **Commit changes…**, then **Propose changes**, then **Create pull request**. GitHub makes the fork for you.
+4. A bot merges it within about 5 minutes. You then show up above with a README screenshot, an AI verdict and a badge to paste in your own profile.
+
+Already joined? Open your file again, change `{{"v": 1}}` to `{{"v": 2}}` and propose the change, to be judged on your new README.
 """)
 
     names = " · ".join(f"{mdesc(f['emoji'])} {mdesc(f['name'])}" for f in fac.get("factors", []))
@@ -585,7 +588,7 @@ def page(title, body, base, script=""):
         f'<style>{CSS}</style></head><body>'
         f'<nav><a class="brand" href="{base}./">Developer Spotlight</a>'
         f'<a class="l" href="{base}./">Today</a><a class="l" href="{base}days/">Every day</a>'
-        f'<a class="l" href="{REPO_URL}">GitHub</a><a class="cta" href="{REPO_URL}#-join">Get judged</a></nav>'
+        f'<a class="l" href="{REPO_URL}">GitHub</a><a class="cta" href="{REPO_URL}/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D">Get judged</a></nav>'
         f'<main>{body}</main>'
         '<footer>Verdicts are AI-written entertainment about a README, not statements of fact about a person.<br>'
         f'Open source: <a href="{REPO_URL}">{esc(REPO)}</a></footer>{script}</body></html>')
