@@ -197,6 +197,7 @@ New to profile READMEs? Create a repository named exactly like your username, ad
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=evaristocuesta"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/evaristocuesta.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=dmoyadev"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/dmoyadev.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=dineshkarthik"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/dineshkarthik.svg" width="36" height="36" alt=""></a>
+<a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=devded"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/devded.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=denvercoder1"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/denvercoder1.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=davidsdvm"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/davidsdvm.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=danielex1999"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/danielex1999.svg" width="36" height="36" alt=""></a>
@@ -213,7 +214,6 @@ New to profile READMEs? Create a repository named exactly like your username, ad
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=akasrai"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/akasrai.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=adamalston"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/adamalston.svg" width="36" height="36" alt=""></a>
 <a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=abhisheksinghdhadwal"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/abhisheksinghdhadwal.svg" width="36" height="36" alt=""></a>
-<a href="https://zhu-j-faceonlive.github.io/developer-spotlight/u/?u=devded"><img src="https://zhu-j-faceonlive.github.io/developer-spotlight/avatar/devded.svg" width="36" height="36" alt=""></a>
 </p>
 
 </details>
