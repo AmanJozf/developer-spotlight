@@ -6,9 +6,9 @@
 
 Every string from a profile or from the model is escaped on the way out.
 """
+import hashlib
 import html
 import json
-import random
 import shutil
 from pathlib import Path
 
@@ -47,10 +47,39 @@ def load(data):
     return index, days, factors
 
 
+def load_shots(data):
+    shots = read_json(Path(data) / "shots" / "index.json", {})
+    index = read_json(Path(data) / "index.json", {})
+    return {l: s for l, s in shots.items() if l in index}
+
+
 def featured(records, date, count):
-    """A random pick, seeded by the date so anyone can reproduce it. Not the top scores."""
-    pool = sorted((r for r in records if not r.get("declined")), key=lambda r: r["login"])
-    return random.Random(date).sample(pool, min(count, len(pool)))
+    """A pseudo-random pick anyone can reproduce: rank by sha256(date + login), take the
+    first few. Not the top scores. Adding members only changes the margin of the list."""
+    pool = [r for r in records if not r.get("declined") and not r.get("unsafe")]
+    pool.sort(key=lambda r: hashlib.sha256(f"{date}/{r['login']}".encode()).hexdigest())
+    return pool[:count]
+
+
+def winners(records, fac):
+    """Highest score per category of one day. Only meaningful within that day."""
+    out = []
+    for f in fac.get("factors", []):
+        best = None
+        for r in records:
+            if r.get("declined") or r.get("unsafe"):
+                continue
+            for sc in r["scores"]:
+                if sc["f"] == f["name"] and (best is None or sc["s"] > best[1]["s"]):
+                    best = (r, sc)
+        if best:
+            out.append((f, best[0], best[1]))
+    return out
+
+
+def shot_url(shots, login):
+    sha = shots.get(login)
+    return f"https://raw.githubusercontent.com/{REPO}/data/shots/{login[:2]}/{login}.jpg?v={sha[:7]}" if sha else None
 
 
 def members_recent_first(index):
@@ -61,6 +90,7 @@ def members_recent_first(index):
 
 def readme(data, today):
     index, days, factors = load(data)
+    shots = load_shots(data)
     todays = days.get(today, [])
     latest = today if todays else next((d for d in days if days[d]), today)
     shown = days.get(latest, [])
@@ -80,7 +110,17 @@ def readme(data, today):
 
 `{len(index)}` developers · `{verdicts}` verdicts · `{len(days)}` days
 
+[![Stars](https://img.shields.io/github/stars/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/stargazers)
+[![Forks](https://img.shields.io/github/forks/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/forks)
+[![Last commit](https://img.shields.io/github/last-commit/{REPO}/data?label=last%20verdict&color=ec4899)]({REPO_URL}/commits/data)
+[![License](https://img.shields.io/github/license/{REPO}?color=555)](LICENSE)
+[![Made with Gemini](https://img.shields.io/badge/judged%20by-Gemini-4285f4)](https://ai.google.dev/)
+
 </div>
+
+## 📑 Contents
+
+[Categories of the day](#-categories-of-{latest}) · [Spotlight](#-spotlight) · [Category winners](#-category-winners) · [Join](#-join) · [Badges](#-put-your-award-in-your-profile-readme) · [Tips](#-make-your-profile-readme-stand-out) · [Widgets](#-widgets-for-your-profile) · [Everyone](#-everyone-who-joined) · [How it works](#-how-it-works)
 
 ## 🎲 Categories of {latest}
 """]
@@ -92,23 +132,49 @@ def readme(data, today):
     else:
         out.append("The first categories appear with the first daily run.")
 
-    out.append(f"\n## ✨ Discovered on {latest}\n")
+    out.append(f"\n## ✨ Spotlight\n")
     picks = featured(shown, latest, 30)
     if picks:
-        out.append(f"A random pick from {len(shown)} verdicts, not a ranking. "
-                   f"[See all of them]({SITE}/days/{latest}.html).\n")
-        rows = ["<table>", "<tr><th></th><th>Developer</th><th>Award</th><th>Score</th><th>The AI said</th></tr>"]
-        for r in picks:
+        out.append(f"A pseudo-random pick of {latest}, reproducible from the date, not a ranking. "
+                   f"[All {len(shown)} verdicts of the day]({SITE}/days/{latest}.html).\n")
+        big, small = picks[:10], picks[10:]
+        cells = []
+        for r in big:
             l = esc(r["login"])
-            rows.append(
-                f'<tr><td><img src="{avatar(l, 80)}" width="40" height="40" alt=""></td>'
-                f'<td><a href="{SITE}/u/?u={l}">@{l}</a></td>'
-                f'<td>{mdesc(r["emoji"])} <b>{mdesc(r["title"])}</b></td>'
-                f'<td>{r["overall"]}</td><td>{mdesc(r["verdict"])}</td></tr>')
+            shot = shot_url(shots, r["login"])
+            cells.append(
+                f'<td width="50%" valign="top"><a href="{SITE}/u/?u={l}"><img src="{avatar(l, 64)}" width="32" height="32" alt=""> <b>@{l}</b></a><br>'
+                f'{mdesc(r["emoji"])} <b>{mdesc(r["title"])}</b> · {r["overall"]}<br><sub>{mdesc(r["verdict"])}</sub>'
+                + (f'<br><a href="https://github.com/{l}"><img src="{shot}" width="100%" alt="README of {l}"></a>' if shot else "")
+                + "</td>")
+        rows = ["<table>"]
+        for i in range(0, len(cells), 2):
+            rows.append("<tr>" + "".join(cells[i:i + 2]) + ("<td></td>" if len(cells[i:i + 2]) == 1 else "") + "</tr>")
         rows.append("</table>")
         out.append("\n".join(rows))
+        if small:
+            rows = ["\n<table>", "<tr><th></th><th>Developer</th><th>Award</th><th>Score</th><th>The AI said</th></tr>"]
+            for r in small:
+                l = esc(r["login"])
+                rows.append(
+                    f'<tr><td><img src="{avatar(l, 80)}" width="40" height="40" alt=""></td>'
+                    f'<td><a href="{SITE}/u/?u={l}">@{l}</a></td>'
+                    f'<td>{mdesc(r["emoji"])} <b>{mdesc(r["title"])}</b></td>'
+                    f'<td>{r["overall"]}</td><td>{mdesc(r["verdict"])}</td></tr>')
+            rows.append("</table>")
+            out.append("\n".join(rows))
     else:
         out.append("Nobody has been judged yet. Be the first.")
+
+    out.append(f"\n## 🥇 Category winners\n")
+    wins = winners(shown, fac)
+    if wins:
+        out.append(f"Highest score in each of {latest}'s categories. Scores only compare within one day.\n")
+        out.append("| Category | Winner | Score | Why |\n|---|---|---|---|")
+        for f, r, sc in wins:
+            out.append(f"| {mdesc(f['emoji'])} **{mdesc(f['name'])}** | [@{esc(r['login'])}]({SITE}/u/?u={esc(r['login'])}) | {sc['s']} | {mdesc(sc['r'])} |")
+    else:
+        out.append("Winners appear after the first verdicts.")
 
     out.append(f"""
 ## 🚀 Join
@@ -136,6 +202,33 @@ You are then judged **once a day for {ACTIVE_DAYS} days**, each day on that day'
 ```
 
 Both update by themselves after each verdict.
+
+## 💡 Make your profile README stand out
+
+The judge reads your README, avatar, name and bio. Things that tend to make a profile memorable:
+
+- A first line with a personality, not a job title.
+- One real story or oddly specific fact instead of a skills list.
+- An avatar that is a deliberate choice.
+- Fewer badges, better placed. A wall of icons reads as noise.
+- Changed it? Raise `v` in your profile file to be judged again.
+
+New to profile READMEs? Create a repository named exactly like your username, add a `README.md`, and GitHub shows it on your profile.
+Looking for inspiration? See [awesome-github-profile-readme](https://github.com/abhisheknaiidu/awesome-github-profile-readme).
+
+## 🧰 Widgets for your profile
+
+| Widget | What it does |
+|---|---|
+| [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) | Stats and language cards |
+| [readme-typing-svg](https://github.com/DenverCoder1/readme-typing-svg) | Animated typing text |
+| [github-readme-streak-stats](https://github.com/DenverCoder1/github-readme-streak-stats) | Contribution streak card |
+| [github-profile-trophy](https://github.com/ryo-ma/github-profile-trophy) | Trophies for your activity |
+| [skill-icons](https://github.com/tandpfun/skill-icons) | Tech icons in one line |
+| [capsule-render](https://github.com/kyechan99/capsule-render) | Headers and footers |
+| [shields.io](https://shields.io/) | Badges |
+
+(We never use popularity numbers in a verdict. Show them if you like; the judge ignores them.)
 
 ## 👥 Everyone who joined
 """)
@@ -233,6 +326,8 @@ h2{margin:40px 0 6px;font-size:24px}.sub{color:var(--dim);margin:0 0 16px}
 .card:hover{border-color:#7c3aed;text-decoration:none}
 .top{display:flex;gap:12px;align-items:center}.top img{border-radius:50%}.top div{flex:1;min-width:0}.top .score{flex:none}.top b{display:block;font-size:17px}.top span{color:var(--dim);font-size:14px}
 .score{font-size:26px;font-weight:800}
+.shot{width:100%;border:1px solid var(--line);border-radius:8px;margin:0 0 10px;display:block}
+table.win{width:100%;border-collapse:collapse}.win td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .card p{color:#c9d1e3;font-size:14px;margin:12px 0}
 .tag{display:inline-block;font-size:12px;border:1px solid #f59e0b;color:#f59e0b;border-radius:999px;padding:1px 8px;margin-bottom:8px}
 .bars{list-style:none;margin:0;padding:0;font-size:13px}.bars li{display:grid;grid-template-columns:1fr 90px 28px;gap:8px;align-items:center;margin:5px 0;color:var(--dim)}
@@ -261,7 +356,7 @@ def page(title, body, base):
         f'Open source: <a href="{REPO_URL}">{esc(REPO)}</a></footer></body></html>')
 
 
-def card(rec, base, reasons=False):
+def card(rec, base, reasons=False, shot=None):
     l = esc(rec["login"])
     head = (f'<div class="top"><img src="{avatar(l, 96)}" width="48" height="48" alt="" loading="lazy"><div>'
             f'<b>{esc(rec.get("emoji", "🤐"))} {esc(rec.get("title", "The Unjudgeable"))}</b><span>@{l}</span></div>')
@@ -273,7 +368,9 @@ def card(rec, base, reasons=False):
         + (f'<small>{esc(s["r"])}</small>' if reasons else "") + "</li>" for s in rec["scores"])
     tag = '<span class="tag">prompt injection attempt detected</span>' if rec.get("injection") else ""
     return (f'<a class="card" href="{base}u/?u={l}">{head}<div class="score">{rec["overall"]}</div></div>'
-            f'<p>{esc(rec["verdict"])}</p>{tag}<ul class="bars">{bars}</ul></a>')
+            f'<p>{esc(rec["verdict"])}</p>{tag}'
+            + (f'<img class="shot" src="{esc(shot)}" alt="README of {l}" loading="lazy">' if shot else "")
+            + f'<ul class="bars">{bars}</ul></a>')
 
 
 def factors_html(fac):
@@ -315,6 +412,7 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
 def site(data, out, today):
     data, out = Path(data), Path(out)
     index, days, factors = load(data)
+    shots = load_shots(data)
     shutil.rmtree(out, ignore_errors=True)
     for sub in ("days", "u", "badge", "card", "api"):
         (out / sub).mkdir(parents=True, exist_ok=True)
@@ -333,10 +431,15 @@ def site(data, out, today):
         + (f': {esc(factors[latest]["theme"])}' if factors.get(latest, {}).get("theme") else "") + '.</p>',
         factors_html(factors.get(latest, {})),
     ]
-    picks = featured(recs, latest, 6)
+    picks = featured(recs, latest, 10)
     if picks:
-        body.append('<h2>Discovered today</h2><p class="sub">A random pick, seeded by the date. Not a ranking.</p>'
-                    '<div class="cards">' + "".join(card(r, "") for r in picks) + "</div>")
+        wins = winners(recs, factors.get(latest, {}))
+        if wins:
+            body.append('<h2>Category winners</h2><p class="sub">Highest score in each category of the day. Scores only compare within one day.</p><table class="win">'
+                        + "".join(f'<tr><td>{esc(f["emoji"])} <b>{esc(f["name"])}</b></td><td><a href="u/?u={esc(r["login"])}">@{esc(r["login"])}</a></td>'
+                                  f'<td><b>{sc["s"]}</b></td><td>{esc(sc["r"])}</td></tr>' for f, r, sc in wins) + "</table>")
+        body.append('<h2>Spotlight</h2><p class="sub">A pseudo-random pick, reproducible from the date. Not a ranking.</p>'
+                    '<div class="cards">' + "".join(card(r, "", shot=shot_url(shots, r["login"])) for r in picks) + "</div>")
         body.append(f'<h2>All verdicts of {latest}</h2><p class="sub">{len(recs)} developers. '
                     f'<a href="days/{latest}.html">Permanent page with the reasons</a>.</p>'
                     '<div class="cards">' + "".join(card(r, "") for r in recs[:300]) + "</div>")

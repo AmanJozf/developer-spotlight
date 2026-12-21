@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import MODEL, ROOT
-from . import pipeline, render
+from . import pipeline, render, shots
 from .ai import Gemini, Mock
 from .github import fetch_profiles, mock_profiles
 
@@ -32,6 +32,10 @@ def main():
             ai, fetch = None, None
             print("GEMINI_API_KEY or GITHUB_TOKEN is not set: nothing will be judged, pages are still built.")
         pipeline.run(args.data, ROOT, ROOT / "profiles", ai, fetch, token=token, now=now, mock=args.mock)
+    if args.command == "run" and not args.mock:
+        index, days, _ = render.load(args.data)
+        picks = render.featured(days.get(date, []), date, 10)
+        shots.capture(args.data, {r["login"]: r.get("readme_sha") for r in picks})
     (ROOT / "README.md").write_text(render.readme(args.data, date), encoding="utf-8", newline="\n")
     render.site(args.data, args.site, date)
     print(f"README.md and {Path(args.site).name}/ written")

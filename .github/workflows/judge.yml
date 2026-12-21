@@ -150,7 +150,9 @@ jobs:
           MAX_README_DEVS: ${{ vars.MAX_README_DEVS }}
           SITE_URL: ${{ vars.SITE_URL }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: python -m judge run --data data --site _site
+        run: |
+          pip install -q playwright
+          python -m judge run --data data --site _site
 
       - name: Save results
         id: results

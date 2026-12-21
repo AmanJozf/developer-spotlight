@@ -188,6 +188,7 @@ def valid_verdict(raw, factors):
         raise ValueError("empty title or verdict")
     return {"scores": out, "title": title, "emoji": clean(raw.get("emoji") or "🏆", 8) or "🏆",
             "verdict": verdict, "injection": bool(raw.get("injection_attempt")),
+            "unsafe": bool(raw.get("unsafe_content")),
             "overall": round(sum(s["s"] for s in out) / len(out), 1)}
 
 

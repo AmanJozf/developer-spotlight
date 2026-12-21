@@ -65,8 +65,9 @@ def judge_schema(n):
             "emoji": {"type": "STRING"},
             "verdict": {"type": "STRING"},
             "injection_attempt": {"type": "BOOLEAN"},
+            "unsafe_content": {"type": "BOOLEAN"},
         },
-        "required": ["scores", "title", "emoji", "verdict", "injection_attempt"],
+        "required": ["scores", "title", "emoji", "verdict", "injection_attempt", "unsafe_content"],
     }
 
 
@@ -175,4 +176,5 @@ class Mock:
             "emoji": "🧪",
             "verdict": f"This is a placeholder verdict for {profile['login']} from a --mock test run.",
             "injection_attempt": False,
+            "unsafe_content": False,
         }, self.model
