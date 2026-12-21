@@ -8,7 +8,6 @@ Ranks are per day: a verdict is ranked among everyone judged that same day.
 Scores from different days use different categories and are never compared.
 Every string from a profile or from the model is escaped on the way out.
 """
-import hashlib
 import html
 import json
 import shutil
@@ -19,6 +18,8 @@ from .pipeline import read_day, read_json
 
 TAGLINE = "AI judges your GitHub profile on things nobody thought were worth judging."
 MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
+SOURCES = {"image": "🖼 profile image", "details": "👤 profile details", "readme": "📄 README"}
+TOP = 99
 DIRECTORY_SIZE = 180
 
 
@@ -72,14 +73,6 @@ def ranks_for(days):
 
 def top_n(records, n=10):
     return sorted(eligible(records), key=lambda r: (-r["overall"], r["login"]))[:n]
-
-
-def featured(records, date, count, exclude=()):
-    """A pseudo-random pick anyone can reproduce: rank by sha256(date + login), take the
-    first few. Not the top scores. Adding members only changes the margin of the list."""
-    pool = [r for r in eligible(records) if r["login"] not in exclude]
-    pool.sort(key=lambda r: hashlib.sha256(f"{date}/{r['login']}".encode()).hexdigest())
-    return pool[:count]
 
 
 def winners(records, fac):
@@ -140,6 +133,8 @@ def cards_table(items, cols):
         group = items[i:i + cols]
         width = f' width="{100 // cols}%" valign="top"'
         for key in ("head", "text", "shot"):
+            if key == "shot" and not any(it["shot"] for it in group):
+                continue
             cells = "".join(f"<td{width}>{it[key]}</td>" for it in group) + "<td></td>" * (cols - len(group))
             out.append(f"<tr>{cells}</tr>")
     out.append("</table>")
@@ -175,15 +170,17 @@ def build_readme(data, today):
         if rec:
             head = (f'<a href="{SITE}/u/?u={l}">{face(l, 36)} <b>@{l}</b></a><br>'
                     f'{mdesc(rec["emoji"])} <b>{mdesc(rec["title"])}</b> · {rec["overall"]}'
-                    + (f' · #{rk[0]}' if rk and with_rank else ""))
+                    + (f' · {MEDALS.get(rk[0], "#" + str(rk[0]))}' if rk and with_rank else ""))
             text = f'<sub><i>{mdesc(rec["verdict"])}</i></sub>'
         else:
             head = f'<a href="{SITE}/u/?u={l}">{face(l, 36)} <b>@{l}</b></a><br>⏳ <b>being judged…</b>'
             text = "<sub><i>The AI is reading this profile right now.</i></sub>"
         if shot:
             pic = f'<a href="https://github.com/{l}"><img src="{shot}" width="100%" alt="README of {l}"></a>'
-        else:
+        elif rec and not rec.get("readme_sha"):
             pic = "<sub>No profile README yet. Add one and the screenshot appears here.</sub>"
+        else:
+            pic = ""
         return {"head": head, "text": text, "shot": pic}
 
     out = [f"""<div align="center">
@@ -207,14 +204,14 @@ def build_readme(data, today):
 
 ## 🆕 Just joined
 """]
-    joined = recent_joins(index, 8)
+    joined = recent_joins(index, 5)
     items = [profile_card(l, (last.get(l) or (None,))[0]) for l in joined]
-    if len(items) < 8:
+    if True:
         items.append({
             "head": f'<a href="{join}"><b>👋 Your profile could be here</b></a>',
             "text": "<sub><i>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</i></sub>",
             "shot": f'<a href="{join}"><b>➕ Join now</b></a>'})
-    out.append(cards_table(items, 4))
+    out.append(cards_table(items, 3))
     out.append(f"""
 **Join in 60 seconds, from your phone if you like:**
 1. [**Create `profiles/your-username.json`**]({join}) (lowercase username) containing `{{"v": 1}}`.
@@ -227,34 +224,28 @@ def build_readme(data, today):
     if fac.get("factors"):
         out.append(f"**{latest}** · {names}\n")
         out.append("<details>\n<summary>What do they mean? (the AI invents four new ones every day)</summary>\n")
-        out.append("| | Category | A high score means |\n|---|---|---|")
-        out += [f"| {mdesc(f['emoji'])} | **{mdesc(f['name'])}** | {mdesc(f['question'])} |" for f in fac["factors"]]
+        out.append("| | Category | Judges | A high score means |\n|---|---|---|---|")
+        out += [f"| {mdesc(f['emoji'])} | **{mdesc(f['name'])}** | {SOURCES.get(f.get('source'), '')} | {mdesc(f['question'])} |" for f in fac["factors"]]
         out.append("\n</details>")
     else:
         out.append("The first categories appear with the first daily run.")
 
-    out.append(f"\n## 🏅 Top 10 of {latest}\n")
-    top = top_n(shown, 10)
-    if top:
-        out.append(f"Highest overall score among {len(ranks)} developers judged that day. Ranks only compare within one day.\n")
-        out.append("| # | Developer | Award | Score |\n|---|---|---|---|")
-        for i, r in enumerate(top, 1):
-            l = esc(r["login"])
-            out.append(f'| {MEDALS.get(i, i)} | {face(l, 24)} [@{l}]({SITE}/u/?u={l}) | {mdesc(r["emoji"])} {mdesc(r["title"])} | **{r["overall"]}** |')
+    out.append(f"\n## 🏅 Top {TOP} of {latest}\n")
+    ranked = top_n(shown, TOP)
+    if ranked:
+        out.append(f"All {len(ranks)} developers judged on {latest}, best overall score first. "
+                   "Ranks only compare within one day, because every day has new categories. "
+                   f"README screenshots are taken for the top 10 and the newest members. [Full day]({SITE}/days/{latest}.html)\n")
+        out.append(f"<details open>\n<summary><b>Show or hide ranks 1 to {len(ranked)}</b></summary>\n")
+        out.append(cards_table([profile_card(r["login"], r) for r in ranked], 3))
+        out.append("\n</details>")
     else:
         out.append("Nobody has been judged yet. Be the first.")
 
-    out.append("\n## ✨ Spotlight\n")
-    picks = featured(shown, latest, 6, exclude=set(joined))
-    if picks:
-        out.append(f"A pseudo-random pick of {latest}, reproducible from the date, not a ranking. "
-                   f"[All {len(shown)} verdicts of the day]({SITE}/days/{latest}.html).\n")
-        out.append(cards_table([profile_card(r["login"], r) for r in picks], 3))
-
-    pool = eligible(shown)[:DIRECTORY_SIZE]
-    out.append(f"\n## 🗂 Directory\n")
+    pool = eligible(shown)[TOP:TOP + DIRECTORY_SIZE]
     if pool:
-        out.append(f"Everyone judged on {latest}, best score first. Click a face for the verdict.\n")
+        out.append(f"\n## 🗂 Directory\n")
+        out.append(f"Ranks {TOP + 1} onwards on {latest}. Click a face for the verdict.\n")
         rows = ["<table>"]
         for i in range(0, len(pool), 9):
             cells = []
@@ -267,9 +258,9 @@ def build_readme(data, today):
             rows.append("<tr>" + "".join(cells) + "</tr>")
         rows.append("</table>")
         out.append("\n".join(rows))
-        rest = len(eligible(shown)) - DIRECTORY_SIZE
+        rest = len(eligible(shown)) - TOP - DIRECTORY_SIZE
         if rest > 0:
-            out.append(f"\n…and {rest} more on [the site]({SITE}/#everyone).")
+            out.append(f"\n…and {rest} more on [the site]({SITE}/days/{latest}.html).")
 
     out.append("\n<details>\n<summary><b>🥇 Category winners</b></summary>\n")
     wins = winners(shown, fac)
@@ -370,12 +361,20 @@ def _width(text):
     return sum(14 if ord(c) > 0x2000 else 7.0 for c in text)
 
 
+def rank_label(rank, suffix=""):
+    """🥇🥈🥉 for the podium, 🏅 for the rest of the top 10, plain for everyone else."""
+    if not rank:
+        return ""
+    medal = MEDALS.get(rank[0]) or ("🏅" if rank[0] <= 10 else "")
+    return f"{medal} #{rank[0]} of {rank[1]}{suffix}".strip()
+
+
 def badge_svg(entry, rank=None):
     left = "Developer Spotlight"
     if entry.get("t"):
         parts = []
         if rank:
-            parts.append(f"#{rank[0]} of {rank[1]}")
+            parts.append(rank_label(rank))
         parts.append(f"{entry['e']} {_short(entry['t'], 28)}")
         parts.append(str(entry["s"]))
         right = " · ".join(parts)
@@ -401,7 +400,7 @@ def card_svg(login, rec, rank=None):
             f'<rect x="270" y="{y - 9}" width="150" height="8" rx="4" fill="#2b3245"/>'
             f'<rect x="270" y="{y - 9}" width="{150 * s["s"] / 100:.0f}" height="8" rx="4" fill="url(#g)"/>'
             f'<text x="456" y="{y}" fill="#fff" font-size="12" text-anchor="end">{s["s"]}</text>')
-    rk = f"#{rank[0]} of {rank[1]} today" if rank else ""
+    rk = rank_label(rank, " today")
     h = 104 + 20 * len(rec["scores"][:5])
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="{h}" viewBox="0 0 480 {h}" role="img" '
@@ -442,7 +441,7 @@ main{max-width:1080px;margin:0 auto;padding:0 24px 24px}
 h2{margin:52px 0 4px;font-size:19px;font-weight:600;letter-spacing:-.02em}.sub{color:var(--dim);margin:0 0 16px;font-size:14px}
 .factors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:6px}
 .factor{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
-.factor i{font-style:normal;font-size:20px}.factor b{display:block;margin:4px 0 2px;font-size:14px;font-weight:600}.factor span{color:var(--dim);font-size:13px;line-height:1.45;display:block}
+.factor i{font-style:normal;font-size:20px}.factor b{display:block;margin:4px 0 2px;font-size:14px;font-weight:600}.factor span{color:var(--dim);font-size:13px;line-height:1.45;display:block}.factor small{display:block;margin-top:8px;font-size:11.5px;color:#b7acff}
 .lb{display:grid;gap:6px}
 .lbrow{display:grid;grid-template-columns:34px 36px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 16px 8px 10px;color:var(--text)}
 .lbrow:hover{background:var(--panel2);text-decoration:none}
@@ -470,6 +469,8 @@ a.card:hover{background:var(--panel2);text-decoration:none}
 .days{list-style:none;padding:0;margin:0}.days li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.days span{color:var(--dim)}
 .pager{display:flex;justify-content:space-between;margin:24px 0}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pcards.three{grid-template-columns:repeat(3,1fr)}
+@media(max-width:820px){.pcards.three{grid-template-columns:1fr}}
 .pcard{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:var(--text)}
 .pcard:hover{border-color:rgba(155,140,255,.5);text-decoration:none}
 .frame{display:flex;gap:5px;align-items:center;padding:7px 11px;background:rgba(255,255,255,.035);border-bottom:1px solid var(--line)}
@@ -494,10 +495,12 @@ details.cats[open]{padding-bottom:14px}
 .prof img{border-radius:50%;display:block}.prof h1{margin:6px 0 0;font-size:26px;font-weight:650;letter-spacing:-.03em}
 .prof .meta{color:var(--dim);font-size:13.5px;display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center}
 .sect{margin:34px 0 0}.sect h3{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.09em;text-align:center}
-.badgebox{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 16px 16px}
-.badgebox>img{height:24px;max-width:100%}
-.snip{display:flex;gap:8px;align-items:center;margin-top:12px;text-align:left}
-.snip code{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:#c9cbd8;white-space:nowrap;overflow-x:auto}
+.badgebox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 18px}
+.snipbox{padding:16px 0;border-bottom:1px solid var(--line)}.snipbox:last-child{border-bottom:0}
+.sniphead b{display:block;font-size:14px;font-weight:600}.sniphead span{display:block;color:var(--dim);font-size:13px;margin:2px 0 10px}
+.snippv{display:block;max-width:100%;margin:0 0 10px}.snipbox:first-child .snippv{height:24px}
+.snip{display:flex;gap:8px;align-items:center;text-align:left}
+.snip code{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:#c9cbd8;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3a3a46 transparent}
 .copy{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 13px;cursor:pointer;font-size:12.5px}.copy:hover{background:rgba(255,255,255,.1)}
 .shotbox{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0d1117}.shotbox img{display:block;width:100%}
 .shotnote{color:var(--dim);font-size:13.5px;text-align:center;border:1px dashed var(--line);border-radius:14px;padding:22px}
@@ -547,7 +550,7 @@ def factors_html(fac):
     if not fac.get("factors"):
         return '<p class="sub">No categories were recorded for this day.</p>'
     return '<div class="factors">' + "".join(
-        f'<div class="factor"><i>{esc(f["emoji"])}</i><b>{esc(f["name"])}</b><span>{esc(f["question"])}</span></div>'
+        f'<div class="factor"><i>{esc(f["emoji"])}</i><b>{esc(f["name"])}</b><span>{esc(f["question"])}</span><small>{esc(SOURCES.get(f.get("source"), ""))}</small></div>'
         for f in fac["factors"]) + "</div>"
 
 
@@ -573,8 +576,11 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 function bars(rec){const ul=el('ul',null,'bars');
   for(const s of rec.scores){const li=el('li');const em=el('em');const i=el('i');i.style.width=s.s+'%';em.append(i);
     li.append(el('span',s.e+' '+s.f),em,el('b',s.s),el('small',s.r));ul.append(li)}return ul}
-function snippet(label,text){const w=el('div','', 'snip');w.append(el('code',text));
-  const b=el('button','Copy','copy');b.title=label;b.onclick=()=>{navigator.clipboard.writeText(text);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)};w.append(b);return w}
+function snippet(label,desc,text,preview){const box=el('div',null,'snipbox');
+  const head=el('div',null,'sniphead');head.append(el('b',label),el('span',desc));box.append(head);
+  if(preview){const pv=el('img');pv.src=preview;pv.alt=label+' preview';pv.className='snippv';box.append(pv)}
+  const w=el('div',null,'snip');w.append(el('code',text));
+  const b=el('button','Copy','copy');b.onclick=()=>{navigator.clipboard.writeText(text);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)};w.append(b);box.append(w);return box}
 function section(title){const s=el('div',null,'sect');s.append(el('h3',title));return s}
 if(!/^[a-z0-9][a-z0-9-]{0,38}$/.test(u)){root.textContent='No developer given.'}
 else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
@@ -590,10 +596,10 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(d.active_until)meta.append(el('span',new Date(d.active_until)>new Date()?'judged daily until '+d.active_until.slice(0,10):'not in the daily round'));
   p.append(img,el('h1',d.name||u),meta);wrap.append(p);
 
-  const bs=section('Your badge');const box=el('div',null,'badgebox');const bi=el('img');bi.src=badge;bi.alt='Developer Spotlight badge';box.append(bi);
-  box.append(snippet('markdown','[![Developer Spotlight]('+badge+')]('+link+')'));
-  box.append(snippet('html','<a href="'+link+'"><img src="'+badge+'" alt="Developer Spotlight"></a>'));
-  box.append(snippet('card','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')'));
+  const bs=section('Show it on your profile');const box=el('div',null,'badgebox');
+  box.append(snippet('Badge · Markdown','One slim line with your award, score and rank of the day. Paste it into your profile README.md (or any Markdown file). It updates by itself after every verdict.','[![Developer Spotlight]('+badge+')]('+link+')',badge));
+  box.append(snippet('Badge · HTML','The same badge as HTML, for places that do not render Markdown: your own website, a blog, or an HTML README where you want to set the size.','<a href="'+link+'"><img src="'+badge+'" alt="Developer Spotlight"></a>'));
+  if(latest)box.append(snippet('Card · Markdown','A bigger card with the scores of all the day\'s categories, not just the total. Fits a README with some room to spare.','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')',SITE+'/card/'+u+'.svg'));
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
@@ -656,27 +662,32 @@ def site(data, out, today):
         f'<div class="stats"><div class="stat"><b>{len(index)}</b>developers</div>'
         f'<div class="stat"><b>{verdicts}</b>verdicts</div><div class="stat"><b>{len(days)}</b>days</div></div></div>',
     ]
-    joined = recent_joins(index, 7)
+    joined = recent_joins(index, 5)
     cards = [shot_card(l, (last_v.get(l) or (None,))[0], shot_url(shots, l), ranks.get(last_v.get(l, (0, ""))[1], {}).get(l)) for l in joined]
     cards.append(f'<a class="pcard cta" href="{join}"><div class="plus">+</div><b>Your profile could be here</b>'
                  '<p>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</p></a>')
     body.append('<h2 id="joined">🆕 Just joined</h2><p class="sub">The newest submissions, judged within minutes.</p>'
-                '<div class="pcards">' + "".join(cards) + "</div>")
+                '<div class="pcards three">' + "".join(cards) + "</div>")
     if fac.get("factors"):
         body.append(f'<details class="cats"><summary><span>🎲 Today\'s {len(fac["factors"])} categories</span>'
                     + "".join(f'<i>{esc(f["emoji"])} {esc(f["name"])}</i>' for f in fac["factors"])
                     + '<em>details</em></summary>' + factors_html(fac)
                     + f'<p class="sub" style="margin-top:12px">Invented by the AI that morning'
                     + (f': {esc(fac["theme"])}' if fac.get("theme") else "") + '.</p></details>')
-    top = top_n(recs, 10)
-    if top:
-        body.append(f'<h2 id="top">🏅 Top 10 of {latest}</h2><p class="sub">Highest overall score among {len(ranks.get(latest, {}))} developers. '
-                    'Ranks only compare within one day.</p><div class="lb">'
-                    + "".join(
-                        f'<a class="lbrow" href="u/?u={esc(r["login"])}"><span class="rk">{MEDALS.get(i, i)}</span>'
-                        f'<img src="{avatar(esc(r["login"]), 88)}" width="44" height="44" alt="" loading="lazy">'
-                        f'<div><b>{esc(r["emoji"])} {esc(r["title"])}</b><small>@{esc(r["login"])}</small></div>'
-                        f'<span class="sc">{r["overall"]}</span></a>' for i, r in enumerate(top, 1)) + "</div>")
+    ranked = top_n(recs, TOP)
+    if ranked:
+        def lbrow(i, r):
+            return (f'<a class="lbrow" href="u/?u={esc(r["login"])}"><span class="rk">{MEDALS.get(i, i)}</span>'
+                    f'<img src="{avatar(esc(r["login"]), 88)}" width="36" height="36" alt="" loading="lazy">'
+                    f'<div><b>{esc(r["emoji"])} {esc(r["title"])}</b><small>@{esc(r["login"])}</small></div>'
+                    f'<span class="sc">{r["overall"]}</span></a>')
+        body.append(f'<h2 id="top">🏅 Top {TOP} of {latest}</h2><p class="sub">All {len(ranks.get(latest, {}))} developers judged that day, best score first. '
+                    'Ranks only compare within one day. README screenshots for the top 10 and the newest members.</p>'
+                    '<div class="pcards three">' + "".join(
+                        shot_card(r["login"], r, shot_url(shots, r["login"]), ranks[latest].get(r["login"])) for r in ranked[:6]) + "</div>")
+        if len(ranked) > 6:
+            body.append(f'<details class="cats" open><summary><span>Ranks 7 to {len(ranked)}</span><em>fold</em></summary><div class="lb" style="margin-top:6px">'
+                        + "".join(lbrow(i, r) for i, r in enumerate(ranked[6:], 7)) + "</div></details>")
         wins = winners(recs, fac)
         if wins:
             body.append('<details class="cats"><summary><span>🥇 Category winners</span><em>show</em></summary><div class="wins">'
@@ -684,10 +695,6 @@ def site(data, out, today):
                                   f'<a class="who" href="u/?u={esc(r["login"])}"><img src="{avatar(esc(r["login"]), 72)}" width="36" height="36" alt="">'
                                   f'<b>@{esc(r["login"])}</b><span class="chip">{sc["s"]}</span></a><p>{esc(sc["r"])}</p></div>'
                                   for f, r, sc in wins) + "</div></details>")
-        picks = featured(recs, latest, 6, exclude=set(joined))
-        body.append('<h2 id="spotlight">✨ Spotlight</h2><p class="sub">A pseudo-random pick, reproducible from the date. Not a ranking.</p>'
-                    '<div class="pcards">' + "".join(
-                        shot_card(r["login"], r, shot_url(shots, r["login"]), ranks[latest].get(r["login"])) for r in picks) + "</div>")
     else:
         body.append('<h2>Nobody has been judged yet</h2><p class="sub">Be the first.</p>')
     body.append(f'<h2 id="everyone">👥 Everyone who joined</h2><p class="sub">{len(index)} developers.</p>'

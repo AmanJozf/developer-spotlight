@@ -38,8 +38,9 @@ FACTORS_SCHEMA = {
                     "name": {"type": "STRING"},
                     "emoji": {"type": "STRING"},
                     "question": {"type": "STRING"},
+                    "source": {"type": "STRING", "description": "exactly one of: image, details, readme"},
                 },
-                "required": ["name", "emoji", "question"],
+                "required": ["name", "emoji", "question", "source"],
             },
         },
     },
@@ -75,12 +76,17 @@ def judge_text(factors, profile):
     """The user turn for one evaluation. Profile data goes in as a JSON blob."""
     lines = ["TODAY'S CATEGORIES (score each one, in this order):"]
     for i, f in enumerate(factors, 1):
-        lines.append(f"{i}. {f['emoji']} {f['name']}: {f['question']}")
+        lines.append(f"{i}. {f['emoji']} {f['name']} [{f.get('source') or 'readme'}]: {f['question']}")
     readme = profile.get("readme")
     blob = {
         "login": profile["login"],
         "display_name": profile.get("name"),
         "bio": profile.get("bio"),
+        "company": profile.get("company"),
+        "location": profile.get("location"),
+        "website": profile.get("website"),
+        "status": profile.get("status"),
+        "achievements": profile.get("achievements"),
         "readme": readme[:README_CHARS] if readme else None,
         "readme_truncated": bool(readme and len(readme) > README_CHARS),
     }
@@ -163,7 +169,8 @@ class Mock:
         return {
             "theme": "Mock test run",
             "factors": [{"name": f"Mock Category {i}", "emoji": "🧪",
-                         "question": "Placeholder category that only exists in --mock test runs."}
+                         "question": "Placeholder category that only exists in --mock test runs.",
+                         "source": ["image", "details", "readme", "readme"][(i - 1) % 4]}
                         for i in range(1, FACTORS_PER_DAY + 1)],
         }, self.model
 

@@ -25,7 +25,7 @@ from pathlib import Path
 from . import (ACTIVE_DAYS, FACTORS_PER_DAY, HISTORY_PER_USER, MAX_EVALS_PER_DAY,
                MAX_EVALS_PER_RUN, PROMPT_VERSION)
 from .ai import Declined
-from .github import BATCH, LOGIN_RE, fetch_avatar
+from .github import BATCH, LOGIN_RE, fetch_achievements, fetch_avatar
 
 
 def read_json(path, default):
@@ -137,6 +137,9 @@ def sync(data, root, profiles, now, full=False):
 
 # ---------------------------------------------------------------- 2. factors
 
+SOURCES = {"image", "details", "readme"}
+
+
 def valid_factors(raw):
     factors = raw.get("factors") if isinstance(raw, dict) else None
     if not isinstance(factors, list) or len(factors) != FACTORS_PER_DAY:
@@ -146,9 +149,14 @@ def valid_factors(raw):
         name, question = clean(f["name"], 48), clean(f["question"], 180)
         if not name or not question:
             raise ValueError("empty category")
-        out.append({"name": name, "emoji": clean(f.get("emoji") or "🏅", 8) or "🏅", "question": question})
+        source = clean(f.get("source") or "", 12).lower()
+        if source not in SOURCES:
+            raise ValueError(f"unknown source {source!r}")
+        out.append({"name": name, "emoji": clean(f.get("emoji") or "🏅", 8) or "🏅", "question": question, "source": source})
     if len({f["name"].lower() for f in out}) != len(out):
         raise ValueError("duplicate categories")
+    if not SOURCES <= {f["source"] for f in out}:
+        raise ValueError("categories must cover the profile image, the personal details and the README")
     return clean(raw.get("theme") or "", 60), out
 
 
@@ -192,7 +200,7 @@ def valid_verdict(raw, factors):
         raise ValueError("wrong number of scores")
     out = []
     for factor, s in zip(factors, scores):
-        out.append({"f": factor["name"], "e": factor["emoji"],
+        out.append({"f": factor["name"], "e": factor["emoji"], "src": factor.get("source"),
                     "s": max(0, min(100, int(s["score"]))), "r": clean(s.get("reason") or "", 200)})
     title = clean(raw.get("title") or "", 48)
     verdict = clean(raw.get("verdict") or "", 320)
@@ -208,6 +216,7 @@ def judge_one(ai, factors, profile, mock):
     """Return a verdict record, a declined record, or None for a transient failure."""
     profile = dict(profile)
     profile["avatar"] = None if mock else fetch_avatar(profile.get("avatar_url"))
+    profile["achievements"] = None if mock else fetch_achievements(profile["login"])
     base = {"login": profile["login"], "id": profile.get("id"), "name": clean(profile.get("name") or "", 60),
             "readme_sha": profile.get("readme_sha"),
             "avatar_sha": hashlib.sha256(profile["avatar"][1]).hexdigest()[:16] if profile["avatar"] else None}

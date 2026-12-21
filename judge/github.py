@@ -19,7 +19,8 @@ def _query(logins):
     for i, login in enumerate(logins):
         name = json.dumps(login)
         users.append(
-            f"u{i}: user(login: {name}) {{ login databaseId name bio avatarUrl(size: 256) "
+            f"u{i}: user(login: {name}) {{ login databaseId name bio company location websiteUrl avatarUrl(size: 256) "
+            f"status {{ emoji message }} "
             f"repository(name: {name}) {{ isPrivate "
             f'a: object(expression: "HEAD:README.md") {blob} '
             f'b: object(expression: "HEAD:readme.md") {blob} }} }}')
@@ -54,6 +55,10 @@ def fetch_profiles(logins, token):
                 "id": user.get("databaseId"),
                 "name": user.get("name"),
                 "bio": user.get("bio"),
+                "company": user.get("company"),
+                "location": user.get("location"),
+                "website": user.get("websiteUrl") or None,
+                "status": " ".join(filter(None, [(user.get("status") or {}).get("emoji"), (user.get("status") or {}).get("message")])) or None,
                 "readme": (blob or {}).get("text"),
                 "readme_sha": (blob or {}).get("oid"),
                 "avatar_url": user.get("avatarUrl"),
@@ -75,6 +80,28 @@ def fetch_avatar(url):
     if mime not in AVATAR_MIMES or len(raw) > AVATAR_MAX_BYTES:
         return None
     return mime, raw
+
+
+def fetch_achievements(login):
+    """Names of the achievement badges shown on the profile page, or None when unavailable.
+    GitHub's API does not expose them, so this reads the public page. Best effort."""
+    try:
+        req = urllib.request.Request(f"https://github.com/{login}",
+                                     headers={"User-Agent": "Mozilla/5.0 developer-spotlight"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            page = resp.read(600_000).decode("utf-8", "replace")
+    except OSError:
+        return None
+    start = page.find("Achievements</a></h2>")
+    if start < 0:
+        return []
+    end = page.find("<h2", start + 10)
+    region = page[start:end if end > 0 else start + 8000]
+    names = []
+    for name in re.findall(r'alt="Achievement: ([^"]{1,40})"', region):
+        if name not in names:
+            names.append(name)
+    return names
 
 
 def mock_profiles(logins, token=None):
