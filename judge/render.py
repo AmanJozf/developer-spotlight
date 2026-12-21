@@ -121,9 +121,14 @@ def latest_verdicts(days):
 
 def recent_joins(index, count):
     """The newest members, newest first. Each account counts once, by when its file first landed
-    (a version bump never moves it). Invited developers do not count."""
-    fresh = [l for l in index if not index[l].get("seed")]
-    return sorted(fresh, key=lambda l: (index[l].get("j") or "", l), reverse=True)[:count]
+    (a version bump never moves it). Real submissions come first; while there are fewer than
+    `count` of them, the invited developers fill the remaining slots so the block is never bare."""
+    def newest(logins):
+        return sorted(logins, key=lambda l: (index[l].get("j") or "", l), reverse=True)
+    real = newest(l for l in index if not index[l].get("seed"))[:count]
+    if len(real) < count:
+        real += newest(l for l in index if index[l].get("seed"))[:count - len(real)]
+    return real
 
 
 def cards_table(items, cols):

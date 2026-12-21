@@ -163,7 +163,8 @@ class PipelineTest(unittest.TestCase):
     def test_recent_joins_newest_first_once_per_account_and_not_for_bumps(self):
         index = {"old": {"j": "2026-12-01T00:00:00"}, "new": {"j": "2026-12-20T00:00:00"},
                  "mid": {"j": "2026-12-10T00:00:00"}, "invited": {"j": "2026-12-21T00:00:00", "seed": True}}
-        self.assertEqual(render.recent_joins(index, 10), ["new", "mid", "old"])
+        self.assertEqual(render.recent_joins(index, 3), ["new", "mid", "old"])
+        self.assertEqual(render.recent_joins(index, 4), ["new", "mid", "old", "invited"])  # invited only fill gaps
         self.run_at(self.now)
         before = pipeline.read_json(self.data / "index.json", {})["alice"]["j"]
         self.join("alice", 2)
