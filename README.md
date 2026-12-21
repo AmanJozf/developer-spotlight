@@ -35,18 +35,17 @@
 
 ## 🎲 Today's categories
 
-**2026-12-21** · 🌑 Avatar Monochrome Mystery · 🎖️ Excessive Badge Density · ‼️ Bio Punctuation Panic · 💌 Greeting Card Energy · 🔲 Corner Shadow Depth
+**2026-12-21** · 🧪 Mock Category 1 · 🧪 Mock Category 2 · 🧪 Mock Category 3 · 🧪 Mock Category 4
 
 <details>
 <summary>What do they mean? (the AI invents four new ones every day)</summary>
 
 | | Category | Judges | A high score means |
 |---|---|---|---|
-| 🌑 | **Avatar Monochrome Mystery** |  | Does the profile picture use a strict black-and-white palette to project absolute seriousness? |
-| 🎖️ | **Excessive Badge Density** |  | How close is the README to collapsing under the sheer weight of tiny status icons? |
-| ‼️ | **Bio Punctuation Panic** |  | Does the bio rely entirely on exclamation marks to convey boundless artificial enthusiasm? |
-| 💌 | **Greeting Card Energy** |  | Does the profile open with a welcoming statement so aggressively polite it feels suspicious? |
-| 🔲 | **Corner Shadow Depth** |  | Does the avatar feature lighting choices that suggest the subject is hiding from ambient glare? |
+| 🧪 | **Mock Category 1** | 🖼 profile image | Placeholder category that only exists in --mock test runs. |
+| 🧪 | **Mock Category 2** | 👤 profile details | Placeholder category that only exists in --mock test runs. |
+| 🧪 | **Mock Category 3** | 📄 README | Placeholder category that only exists in --mock test runs. |
+| 🧪 | **Mock Category 4** | 📄 README | Placeholder category that only exists in --mock test runs. |
 
 </details>
 
