@@ -170,6 +170,18 @@ class PipelineTest(unittest.TestCase):
         self.run_at(self.now + timedelta(days=2))
         self.assertEqual(pipeline.read_json(self.data / "index.json", {})["alice"]["j"], before)
 
+    def test_page_scripts_are_valid_javascript(self):
+        import shutil, subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed")
+        for name, script in (("user", render.USER_JS), ("home", render.HOME_JS)):
+            code = script.replace("<script>", "").replace("</script>", "").replace("__SITE__", '"https://x"')
+            path = self.root / f"{name}.js"
+            path.write_text(code, encoding="utf-8")
+            res = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

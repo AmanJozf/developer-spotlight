@@ -599,7 +599,7 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   const bs=section('Show it on your profile');const box=el('div',null,'badgebox');
   box.append(snippet('Badge · Markdown','One slim line with your award, score and rank of the day. Paste it into your profile README.md (or any Markdown file). It updates by itself after every verdict.','[![Developer Spotlight]('+badge+')]('+link+')',badge));
   box.append(snippet('Badge · HTML','The same badge as HTML, for places that do not render Markdown: your own website, a blog, or an HTML README where you want to set the size.','<a href="'+link+'"><img src="'+badge+'" alt="Developer Spotlight"></a>'));
-  if(latest)box.append(snippet('Card · Markdown','A bigger card with the scores of all the day\'s categories, not just the total. Fits a README with some room to spare.','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')',SITE+'/card/'+u+'.svg'));
+  if(latest)box.append(snippet('Card · Markdown','A bigger card with the score of every category of the day, not just the total. Fits a README with some room to spare.','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')',SITE+'/card/'+u+'.svg'));
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
