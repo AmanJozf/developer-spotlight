@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import MODEL, ROOT
-from . import pipeline, render, shots
+from . import notify, pipeline, render, shots
 from .ai import Gemini, Mock
 from .github import fetch_profiles, mock_profiles
 
@@ -33,6 +33,10 @@ def main():
             print("GEMINI_API_KEY or GITHUB_TOKEN is not set: nothing will be judged, pages are still built.")
         pipeline.run(args.data, ROOT, ROOT / "profiles", ai, fetch, token=token, now=now, mock=args.mock)
     if args.command == "run" and not args.mock:
+        try:
+            notify.notify_yesterday(args.data, token)
+        except Exception as e:  # a failed notification must never block judging
+            print(f"notification failed: {e}")
         index, days, _ = render.load(args.data)
         picks = render.featured(days.get(date, []), date, 10)
         shots.capture(args.data, {r["login"]: r.get("readme_sha") for r in picks})

@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from judge import pipeline, render
+from judge import notify, pipeline, render
 from judge.ai import Declined, Mock
 from judge.github import mock_profiles
 
@@ -124,6 +124,31 @@ class PipelineTest(unittest.TestCase):
         for rel in ("index.html", "days/index.html", "days/2026-12-21.html", "days/2026-12-22.html",
                     "u/index.html", "badge/alice.svg", "card/alice.svg", "api/u/al/alice.json"):
             self.assertTrue((self.site / rel).exists(), rel)
+
+    def test_rank_badge_and_daily_top_ten_notification(self):
+        for n in range(12):
+            self.join(f"user{n:02d}", 1)
+        self.run_at(self.now)
+        self.run_at(self.now + timedelta(days=1))  # a second day, so "yesterday" has verdicts
+        render.site(self.data, self.site, "2026-12-22")
+        recs = render.load(self.data)[1]["2026-12-22"]
+        best = render.top_n(recs, 1)[0]["login"]
+        badge = (self.site / "badge" / f"{best}.svg").read_text(encoding="utf-8")
+        self.assertIn("#1 of 15", badge)
+        sent = []
+
+        def fake(token, title, text):
+            sent.append((title, text))
+            return {"number": 7}
+        later = self.now + timedelta(days=1, hours=1)
+        self.assertEqual(notify.notify_yesterday(self.data, "t", later, fake), 7)
+        title, text = sent[0]
+        self.assertEqual(title, "\U0001f3c5 Top 10 of 2026-12-21")
+        self.assertEqual(len(set(__import__("re").findall(r"@([a-z0-9-]+)", text.split("\n\n")[0]))), 10)
+        winner = render.top_n(render.load(self.data)[1]["2026-12-21"], 1)[0]["login"]
+        self.assertIn(f"/badge/{winner}.svg", text)
+        self.assertIsNone(notify.notify_yesterday(self.data, "t", later, fake))  # only once
+        self.assertEqual(len(sent), 1)
 
 
 if __name__ == "__main__":
