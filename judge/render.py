@@ -15,7 +15,7 @@ import json
 import shutil
 from pathlib import Path
 
-from . import live
+from . import growth, live
 from . import ACTIVE_DAYS, MAX_README_DEVS, REPO, REPO_URL, SITE
 from .pipeline import apply_readme_rule, read_day, read_json
 
@@ -509,7 +509,7 @@ def card_svg(login, rec, rank=None):
 
 # ---------------------------------------------------------------- site
 
-CSS = """
+CSS = growth.STRIP_CSS + """
 :root{--bg:#f2f1ed;--panel:#f8f7f3;--panel2:#ebe9e2;--line:#d9d6cc;--text:#16130f;--dim:#6f6a5f;--a:#a8451b;--g:linear-gradient(90deg,#a8451b,#e08a55);--sh:none;--mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased;
@@ -618,7 +618,7 @@ def page(title, body, base, script=""):
         f'<meta name="twitter:title" content="{esc(title)}"><meta name="twitter:image" content="{SITE}/og.png">'
         f'<style>{CSS}</style></head><body>'
         f'<nav><a class="brand" href="{base}./">Developer Spotlight</a>'
-        f'<a class="l" href="{base}./">Today</a><a class="l" href="{base}days/">Every day</a>'
+        f'<a class="l" href="{base}./">Today</a><a class="l" href="{base}days/">Every day</a><a class="l" href="{base}hall/">Hall of Fame</a>'
         f'<a class="l" href="{REPO_URL}">GitHub</a><a class="cta" href="{REPO_URL}/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D">Get judged</a></nav>'
         f'<main>{body}</main>'
         '<footer>Verdicts are AI-written entertainment about a README, not statements of fact about a person.<br>'
@@ -695,7 +695,16 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(best&&best!==latest)meta.append(el('span','Best: '+medal(best.r)+'#'+best.r+' of '+best.n+' on '+best.date));
   if(d.joined)meta.append(el('span','joined '+d.joined.slice(0,10)));
   if(d.active_until)meta.append(el('span',new Date(d.active_until)>new Date()?'judged daily until '+d.active_until.slice(0,10):'not in the daily round'));
+  const nj=(d.history||[]).filter(h=>!h.declined).length;
+  if(nj&&d.active_until&&new Date(d.active_until)>new Date())meta.append(el('span','Day '+Math.min(nj,__DAYS__)+' of __DAYS__','streak'));
+  if(ranked.length>1&&ranked[0].r&&ranked[1].r){const dl=ranked[1].r-ranked[0].r;if(dl)meta.append(el('span',(dl>0?'▲ up ':'▼ down ')+Math.abs(dl)+' places since '+ranked[1].date,'streak'))}
   p.append(img,el('h1',d.name||u),meta);wrap.append(p);
+  if(latest){const sb=el('div',null,'sharebar');const sl=SITE+'/s/'+u.slice(0,2)+'/'+u+'.html';
+    const txt=(latest.emoji||'')+' '+latest.title+': '+latest.overall+'/100. An AI judged my GitHub profile README.';
+    const x=el('a','Share on X');x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(sl);x.target='_blank';x.rel='noopener';
+    const li=el('a','Share on LinkedIn');li.href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(sl);li.target='_blank';li.rel='noopener';
+    const cp=el('button','Copy share link');cp.onclick=()=>{navigator.clipboard.writeText(sl);cp.textContent='Copied';setTimeout(()=>cp.textContent='Copy share link',1500)};
+    sb.append(x,li,cp);wrap.append(sb)}
 
   const bs=section('Show it on your profile');const box=el('div',null,'badgebox');const live=[];
   live.push(snippet('Badge · Markdown','One slim line with your award, score and rank of the day. Paste it into your profile README.md (or any Markdown file). It updates by itself after every verdict.','[![Developer Spotlight]('+badge+')]('+link+')',badge));
@@ -775,6 +784,7 @@ def site(data, out, today):
         '<div class="hero"><span class="pill">🔦 AI judges · new categories every day</span>'
         '<h1>Every developer deserves<br>to be <span class="grad">spotlighted</span></h1>'
         f'<p>{esc(TAGLINE)} Add yourself with one tiny pull request.</p>'
+        + growth.STRIP_HTML +
         f'<div class="btns"><a class="btn" href="{join}">Get judged</a><a class="btn ghost" href="#everyone">Browse developers</a></div>'
         f'<div class="stats"><div class="stat"><b>{len(index)}</b>developers</div>'
         f'<div class="stat"><b>{verdicts}</b>verdicts</div><div class="stat"><b>{len(days)}</b>days</div></div></div>',
@@ -813,7 +823,7 @@ def site(data, out, today):
     body.append(f'<h2 id="everyone">👥 Everyone who joined</h2><p class="sub">{len(index)} developers.</p>'
                 '<input id="q" class="search" type="search" placeholder="Search by username or award…" autocomplete="off">'
                 '<div id="grid" class="grid">Loading…</div><button id="more" class="more" style="display:none">Show more</button>')
-    (out / "index.html").write_text(page("Developer Spotlight", "".join(body), "", HOME_JS), encoding="utf-8")
+    (out / "index.html").write_text(page("Developer Spotlight", "".join(body), "", HOME_JS + growth.STRIP_JS.replace("__JOIN__", growth.JOIN_BASE)), encoding="utf-8")
 
     # Member list for the search grid: [login, emoji, title, score, rank, total]
     last, last_date = {}, {}
@@ -856,7 +866,7 @@ def site(data, out, today):
 
     # Profile page: one static file that loads a member's JSON by name.
     (out / "u" / "index.html").write_text(
-        page("Developer Spotlight", '<div id="user">Loading…</div>', "../", USER_JS.replace("__SITE__", json.dumps(SITE))),
+        page("Developer Spotlight", '<div id="user">Loading…</div>', "../", USER_JS.replace("__SITE__", json.dumps(SITE)).replace("__DAYS__", str(ACTIVE_DAYS))),
         encoding="utf-8")
     users = data / "users"
     liveidx = read_json(data / "render" / "index.json", {})
@@ -888,6 +898,23 @@ def site(data, out, today):
             dest = out / "readme" / login[:2]
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f"{login}.html").write_text(live.restyle(src.read_text(encoding="utf-8")), encoding="utf-8")
+    # Growth: live stats, share pages and images, join page, Hall of Fame.
+    all_wins = winners(recs, fac)
+    (out / "api" / "stats.json").write_text(json.dumps(growth.stats(index, recs, fac, all_wins, latest), ensure_ascii=False), encoding="utf-8")
+    for sub in ("s", "share", "join", "hall"):
+        (out / sub).mkdir(parents=True, exist_ok=True)
+    for login, (rec, _d) in last_v.items():
+        if login in index and not rec.get("declined"):
+            png = growth.share_png_path(data, login)
+            if png.exists():
+                (out / "share" / login[:2]).mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(png, out / "share" / login[:2] / f"{login}.png")
+            (out / "s" / login[:2]).mkdir(parents=True, exist_ok=True)
+            (out / "s" / login[:2] / f"{login}.html").write_text(growth.share_page(login, rec, png.exists()), encoding="utf-8")
+    sample = (top_n(recs, 3) or [None])[0]
+    (out / "join" / "index.html").write_text(page("Get judged · Developer Spotlight", growth.join_body(sample), "../",
+                                                  growth.JOIN_JS.replace("__JOIN__", growth.JOIN_BASE)), encoding="utf-8")
+    (out / "hall" / "index.html").write_text(page("Hall of Fame · Developer Spotlight", growth.hall_body(days, factors, ranks, winners, esc), "../"), encoding="utf-8")
     og = Path(__file__).resolve().parent.parent / "assets" / "social-preview.png"
     if og.exists():
         shutil.copyfile(og, out / "og.png")

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import MODEL, ROOT
-from . import avatars, feed, notify, pipeline, render, shots
+from . import avatars, feed, growth, notify, pipeline, render, shots
 from . import live
 from .ai import Gemini, Mock, Qwen
 from .github import fetch_profiles, mock_profiles
@@ -67,6 +67,7 @@ def main():
         for l in ranked[render.SHOWN:]:
             targets.setdefault(l, False)
         shots.capture(args.data, {l: (last[l][0].get("readme_sha"), full) for l, full in targets.items() if l in last}, limit=30)
+        growth.capture_share(args.data, {l: last[l][0] for l in list(targets) if l in last}, limit=30)
         live.capture(args.data, {l: last[l][0].get("readme_sha") for l in targets if l in last}, token, limit=30)
     text, used = render.build_readme(args.data, date)
     # A mock run must never overwrite the real README (it would be committed by accident).
