@@ -16,7 +16,7 @@ import shutil
 from pathlib import Path
 
 from . import ACTIVE_DAYS, MAX_README_DEVS, REPO, REPO_URL, SITE
-from .pipeline import read_day, read_json
+from .pipeline import apply_readme_rule, read_day, read_json
 
 TAGLINE = "AI judges your GitHub profile on things nobody thought were worth judging."
 MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
@@ -854,6 +854,7 @@ def site(data, out, today):
             if u["login"] in wmap:
                 u["wins"] = wmap[u["login"]]
                 u["winlog"] = wlog.get(u["login"], [])
+            u["history"] = [apply_readme_rule(h) for h in u.get("history", [])]
             for h in u.get("history", []):
                 rk = ranks.get(h.get("date"), {}).get(u["login"])
                 if rk:
@@ -894,6 +895,8 @@ def site(data, out, today):
     # A badge for every member, a card for everyone with a verdict.
     for login, entry in index.items():
         rk = ranks.get(last_date.get(login), {}).get(login)
+        if login in last:  # the live badge follows the (rule-checked) latest verdict
+            entry = {**entry, "s": last[login]["overall"]}
         (out / "badge" / f"{login}.svg").write_text(badge_svg(entry, rk), encoding="utf-8")
         if login in last:
             (out / "card" / f"{login}.svg").write_text(card_svg(login, last[login], rk), encoding="utf-8")

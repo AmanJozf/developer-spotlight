@@ -203,6 +203,16 @@ class PipelineTest(unittest.TestCase):
         self.assertTrue(any(c["type"] == "image_url" for c in seen["body"]["messages"][1]["content"]))
         self.assertEqual((q.usage["calls"], q.usage["prompt"], q.usage["output"]), (1, 100, 20))
 
+    def test_profile_without_readme_cannot_rank_high(self):
+        rec = {"login": "x", "readme_sha": None, "overall": 80.0,
+               "scores": [{"f": "A", "s": 100, "src": "image"}, {"f": "B", "s": 100, "src": "details"},
+                          {"f": "C", "s": 90, "src": "readme"}, {"f": "D", "s": 30, "src": "readme"}]}
+        out = pipeline.apply_readme_rule(rec)
+        self.assertEqual([sc["s"] for sc in out["scores"]], [100, 100, 10, 10])
+        self.assertLessEqual(out["overall"], 30)
+        with_readme = dict(rec, readme_sha="abc")
+        self.assertEqual(pipeline.apply_readme_rule(with_readme), with_readme)
+
     def test_page_scripts_are_valid_javascript(self):
         import shutil, subprocess
         node = shutil.which("node")

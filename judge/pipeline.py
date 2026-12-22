@@ -53,7 +53,7 @@ def read_day(data, date):
         with open(Path(data) / "days" / f"{date}.jsonl", encoding="utf-8") as fh:
             for line in fh:
                 if line.strip():
-                    rec = json.loads(line)
+                    rec = apply_readme_rule(json.loads(line))
                     out[rec["login"]] = rec
     except FileNotFoundError:
         pass
@@ -194,6 +194,21 @@ def ensure_factors(data, ai, date):
 
 # ---------------------------------------------------------------- 3. judge
 
+NO_README_CATEGORY_CAP = 10   # a README category cannot score above this without a README
+NO_README_OVERALL_CAP = 30     # ...and nobody without a README can rank above this overall
+
+
+def apply_readme_rule(rec):
+    """A profile without a README cannot win the day, however good its avatar is. Applied when a verdict is made
+    and again when old records are loaded, so it also fixes verdicts written before the rule existed."""
+    if rec.get("declined") or rec.get("readme_sha") or not rec.get("scores"):
+        return rec
+    scores = [dict(sc, s=min(sc["s"], NO_README_CATEGORY_CAP)) if sc.get("src") == "readme" else sc
+              for sc in rec["scores"]]
+    overall = min(round(sum(sc["s"] for sc in scores) / len(scores), 1), NO_README_OVERALL_CAP)
+    return {**rec, "scores": scores, "overall": min(rec.get("overall", overall), overall)}
+
+
 def valid_verdict(raw, factors):
     scores = raw.get("scores") if isinstance(raw, dict) else None
     if not isinstance(scores, list) or len(scores) != len(factors):
@@ -222,7 +237,7 @@ def judge_one(ai, factors, profile, mock):
             "avatar_sha": hashlib.sha256(profile["avatar"][1]).hexdigest()[:16] if profile["avatar"] else None}
     try:
         raw, model = ai.judge(factors, profile)
-        return {**base, **valid_verdict(raw, factors), "model": model}
+        return apply_readme_rule({**base, **valid_verdict(raw, factors), "model": model})
     except (Declined, ValueError, KeyError, TypeError) as e:
         return {**base, "declined": clean(str(e), 80)}
     except RuntimeError as e:  # network or quota: leave for the next run
