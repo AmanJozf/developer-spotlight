@@ -98,6 +98,18 @@ def shot_full_url(shots, login):
     return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "g", "2") else url
 
 
+def win_log(days, factors):
+    """{login: [{"date", "wins": [...]}]}, newest day first: every day each member won a category."""
+    out = {}
+    for date in sorted(days, reverse=True):
+        got = {}
+        for f, r, sc in winners(days[date], factors.get(date, {})):
+            got.setdefault(r["login"], []).append({"f": f["name"], "e": f["emoji"], "s": sc["s"]})
+        for login, wins in got.items():
+            out.setdefault(login, []).append({"date": date, "wins": wins})
+    return out
+
+
 def winner_map(days, factors):
     """{login: {"date": ..., "wins": [{"f", "e", "s"}]}}, the latest day each member won a category."""
     out = {}
@@ -673,10 +685,11 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(d.wins){const wn=d.wins.wins.map(w=>(w.e||'')+' '+w.f).join(', ');
     const wb=SITE+'/winner/'+u+'.svg';
     const first=box.firstChild;box.insertBefore(snippet('Winner badge · Markdown','Gold, and separate from your rank badge. You won '+(d.wins.wins.length>1?d.wins.wins.length+' categories':'a category')+' on '+d.wins.date+': '+wn+'.','[![Developer Spotlight winner]('+wb+')]('+link+')',wb),first)}
-  if(latest&&latest.r&&latest.r<=99){const fb=SITE+'/badge/'+latest.date+'/'+u+'.svg';
-    box.append(snippet('Badge of '+latest.date+' · Markdown','Frozen: it always shows the rank you had on '+latest.date+' (#'+latest.r+' of '+latest.n+'), even after later rounds. Good for bragging about one specific day.','[![Developer Spotlight '+latest.date+']('+fb+')]('+SITE+'/days/'+latest.date+'.html)',fb))}
-  if(d.wins){const fw=SITE+'/winner/'+d.wins.date+'/'+u+'.svg';
-    box.append(snippet('Winner badge of '+d.wins.date+' · Markdown','Frozen gold badge for the categories you won on '+d.wins.date+'.','[![Developer Spotlight winner '+d.wins.date+']('+fw+')]('+SITE+'/days/'+d.wins.date+'.html)',fw))}
+  const dated=(d.history||[]).filter(h=>!h.declined&&h.r&&h.r<=99).sort((x,y)=>x.r-y.r||(x.date<y.date?1:-1)).slice(0,3);
+  for(const h of dated){const fb=SITE+'/badge/'+h.date+'/'+u+'.svg';
+    box.append(snippet('Badge of '+h.date+' (#'+h.r+' of '+h.n+') · Markdown','Frozen: it always shows the rank you had on '+h.date+', even after later rounds. Good for bragging about one specific day.','[![Developer Spotlight '+h.date+']('+fb+')]('+SITE+'/days/'+h.date+'.html)',fb))}
+  for(const w of (d.winlog||[]).slice(0,3)){const fw=SITE+'/winner/'+w.date+'/'+u+'.svg';
+    box.append(snippet('Winner badge of '+w.date+' · Markdown','Frozen gold badge for the '+(w.wins.length>1?w.wins.length+' categories':'category')+' you won on '+w.date+': '+w.wins.map(x=>(x.e||'')+' '+x.f).join(', ')+'.','[![Developer Spotlight winner '+w.date+']('+fw+')]('+SITE+'/days/'+w.date+'.html)',fw))}
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
@@ -690,7 +703,7 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   const older=(d.history||[]).filter(h=>h!==latest);
   if(older.length){const hs=section('History');const ul=el('ul',null,'hist');
     for(const h of older){const li=el('li');const det=el('details');const sm=el('summary');
-      sm.append(el('span',h.date,'d'),el('span',h.declined?'The AI declined to judge this day':(h.emoji||'')+' '+h.title),el('span',h.declined?'':String(h.overall),'s'));det.append(sm);
+      sm.append(el('span',h.date,'d'),el('span',h.declined?'The AI declined to judge this day':(h.emoji||'')+' '+h.title+(h.r?'  ·  '+(h.r==1?'🥇 ':h.r==2?'🥈 ':h.r==3?'🥉 ':'')+'#'+h.r+' of '+h.n:'')),el('span',h.declined?'':String(h.overall),'s'));det.append(sm);
       if(!h.declined){const body=el('div');body.append(el('p',h.verdict),bars(h));
         if(h.r&&h.r<=99){const fb=SITE+'/badge/'+h.date+'/'+u+'.svg';body.append(snippet('Badge of '+h.date+' · Markdown','Frozen at #'+h.r+' of '+h.n+' on that day.','[![Developer Spotlight '+h.date+']('+fb+')]('+SITE+'/days/'+h.date+'.html)',fb))}
         det.append(body)}li.append(det);ul.append(li)}
@@ -706,6 +719,7 @@ def site(data, out, today):
     shots = load_shots(data)
     ranks = ranks_for(days)
     wmap = winner_map(days, factors)
+    wlog = win_log(days, factors)
     shutil.rmtree(out, ignore_errors=True)
     for sub in ("days", "u", "badge", "card", "api"):
         (out / sub).mkdir(parents=True, exist_ok=True)
@@ -832,6 +846,7 @@ def site(data, out, today):
             u["shot"] = shot_full_url(shots, u["login"])
             if u["login"] in wmap:
                 u["wins"] = wmap[u["login"]]
+                u["winlog"] = wlog.get(u["login"], [])
             for h in u.get("history", []):
                 rk = ranks.get(h.get("date"), {}).get(u["login"])
                 if rk:
