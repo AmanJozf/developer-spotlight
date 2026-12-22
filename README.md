@@ -4,15 +4,11 @@
 
 ### AI judges your GitHub profile on things nobody thought were worth judging.
 
-**New categories every day, invented by the AI. Every developer deserves to be discovered.**
+New categories every day, invented by the AI. <sub>A free, open-source <b>GitHub profile README</b> gallery, leaderboard and <b>badge</b> generator.</sub>
 
-<sub>A free, open-source gallery, daily leaderboard and badge generator for <b>GitHub profile READMEs</b>. Get an AI-written verdict, a README screenshot and a <b>GitHub profile badge</b>, and browse hundreds of <b>profile README examples</b> for inspiration.</sub>
+[**➕ Join in 60 seconds**](https://github.com/OpenSourceAds/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D) · [**Today's verdicts**](https://opensourceads.github.io/developer-spotlight/) · [**Every past day**](https://opensourceads.github.io/developer-spotlight/days/) · [**Hall of Fame**](https://opensourceads.github.io/developer-spotlight/hall/)
 
-[**➕ Join in 60 seconds**](https://github.com/OpenSourceAds/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D) · [**Today's verdicts**](https://opensourceads.github.io/developer-spotlight/) · [**Every past day**](https://opensourceads.github.io/developer-spotlight/days/)
-
-`275` developers · `336` verdicts · `2` days
-
-🏅 **Founding Developers** `▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱` **275 / 1000**: the first 1000 developers keep a permanent badge
+`275` developers · `336` verdicts · `2` days · 🏅 Founding Developers `275 / 1000` ▰▰▰▱▱▱▱▱▱▱
 
 [![Stars](https://img.shields.io/github/stars/OpenSourceAds/developer-spotlight?style=flat&color=7c3aed)](https://github.com/OpenSourceAds/developer-spotlight/stargazers)
 [![Forks](https://img.shields.io/github/forks/OpenSourceAds/developer-spotlight?style=flat&color=7c3aed)](https://github.com/OpenSourceAds/developer-spotlight/forks)
