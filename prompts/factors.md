@@ -35,7 +35,8 @@ Hard rules:
 - Never invent a category about popularity: stars, followers, forks, sponsors
   or contribution counts.
 - Every day's set must cover all three sources: at least one `image`, at least
-  one `details` and at least one `readme` category. The remaining category can
+  one `details` and at least one `readme` category. At least one `readme` category each day should be about
+  visual design (colour, layout, banners, animation, polish). The remaining category can
   use any source.
 - An `image` category is judged purely as an image: style, composition, colour,
   mood. Never the looks of a person in it.

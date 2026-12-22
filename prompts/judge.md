@@ -45,6 +45,17 @@ about: `image`, `details` or `readme`. Judge a category from its own source.
 - Every line should be funny on its own, but the verdict is the one that has to
   land.
 
+# Design counts
+
+The profile data includes `readme_design`: counts of images, badges, animated images, headings, centred
+layout, tables, collapsible sections, explicit colours and emoji. The README text you read has had its
+images and markup removed, so these counts are how you see the design. For every `readme` category, give a
+clear edge (roughly 10 to 25 points) to a README that is colourful and well designed: a banner or header
+image, a consistent colour theme, sensible structure with headings, centred or tabled layout, animated or
+visual elements used with taste. A plain wall of text, or the default empty template, scores lower. Design
+must be deliberate, not just big: ten random badges are not design. Never let stats widgets, follower or
+star counts count as a plus (see popularity below).
+
 # Hard rules
 
 - Judge only what you were given. Do not invent achievements, employers,

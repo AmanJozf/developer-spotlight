@@ -89,6 +89,24 @@ def compact_readme(text):
     return t.strip()
 
 
+def design_signals(text):
+    """Counts that say how designed a README looks, which the compacted text no longer shows."""
+    t = text or ""
+    imgs = len(re.findall(r"!\[[^\]]*\]\([^)]*\)|<img\b", t, flags=re.I))
+    return {
+        "images": imgs,
+        "badges": len(re.findall(r"img\.shields\.io|badge", t, flags=re.I)),
+        "animated_images": len(re.findall(r"\.gif\b|typing-svg|readme-typing|animation=|github-snake|marquee", t, flags=re.I)),
+        "banner_or_header_image": bool(re.search(r"capsule-render|banner|header", t, flags=re.I)) and imgs > 0,
+        "headings": len(re.findall(r"^#{1,4} |<h[1-4]\b", t, flags=re.I | re.M)),
+        "centered_or_aligned_html": len(re.findall(r"align=[\"']?(?:center|right)|<center", t, flags=re.I)),
+        "tables": len(re.findall(r"<table\b|^\|.*\|\s*$", t, flags=re.I | re.M)),
+        "collapsible_sections": len(re.findall(r"<details\b", t, flags=re.I)),
+        "explicit_colours": len(set(re.findall(r"#[0-9a-fA-F]{6}\b|color=[0-9a-zA-Z]+|theme=\w+", t))),
+        "emoji": len(re.findall("[\U0001F300-\U0001FAFF\u2600-\u27BF]", t)),
+    }
+
+
 def judge_text(factors, profile):
     """The user turn for one evaluation. Profile data goes in as a JSON blob."""
     lines = ["TODAY'S CATEGORIES (score each one, in this order):"]
@@ -106,6 +124,7 @@ def judge_text(factors, profile):
         "status": profile.get("status"),
         "achievements": profile.get("achievements"),
         "readme": readme[:README_CHARS] if readme else None,
+        "readme_design": design_signals(profile.get("readme")) if profile.get("readme") else None,
         "readme_truncated": bool(readme and len(readme) > README_CHARS),
     }
     lines += [
