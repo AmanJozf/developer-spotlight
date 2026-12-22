@@ -216,8 +216,13 @@ BLANK_WORDS = {"location": ("location", "where", "city", "country", "timezone", 
                "status": ("status",)}
 
 
+PLACEHOLDERS = {"null", "none", "n/a", "na", "nil", "undefined", "unknown", "-", "--", "?", "nan", "empty", "no", "nowhere"}
+
+
 def blank_fields(profile):
-    return [k for k in BLANK_WORDS if not str(profile.get(k) or "").strip()]
+    """Fields that are empty or only a placeholder such as the text 'null'."""
+    return [k for k in BLANK_WORDS
+            if str(profile.get(k) or "").strip().strip(".").lower() in PLACEHOLDERS | {""}]
 
 
 def cap_blank(rec, factors, blanks):
