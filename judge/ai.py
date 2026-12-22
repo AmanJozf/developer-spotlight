@@ -195,6 +195,14 @@ class Gemini:
         return self._call(_prompt("judge"), parts, judge_schema(len(factors)), 1.0)
 
 
+def first_emoji(text):
+    """Only the first emoji of a string (models sometimes answer with two); other text is kept as it is."""
+    text = text or ""
+    m = re.match(r"\s*((?:[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF][\uFE0F\U0001F3FB-\U0001F3FF]?"
+                 r"(?:\u200D[\U0001F000-\U0001FAFF\u2600-\u27BF][\uFE0F]?)*)|\S)", text)
+    return m.group(1) if m else text
+
+
 class Qwen:
     """Alibaba Cloud Model Studio (Qwen) through its OpenAI-compatible endpoint. Same two methods as Gemini.
     Thinking is switched off (qwen3.7 thinks by default) and the JSON shape is described in the prompt,
@@ -256,11 +264,18 @@ class Qwen:
         text = (f"Date: {date}\nInvent exactly {FACTORS_PER_DAY} categories.\n\n"
                 "Recently used categories (do not repeat or closely imitate):\n"
                 + ("\n".join(f"- {n}" for n in recent) or "- none yet"))
-        return self._call(_prompt("factors"), text, self.FACTORS_SHAPE % FACTORS_PER_DAY, 1.2)
+        res, model = self._call(_prompt("factors"), text, self.FACTORS_SHAPE % FACTORS_PER_DAY, 1.2)
+        for f in (res.get("factors") or []) if isinstance(res, dict) else []:
+            if isinstance(f, dict) and isinstance(f.get("emoji"), str):
+                f["emoji"] = first_emoji(f["emoji"])
+        return res, model
 
     def judge(self, factors, profile):
-        return self._call(_prompt("judge"), judge_text(factors, profile), self.JUDGE_SHAPE % len(factors), 1.0,
-                          profile.get("avatar"))
+        res, model = self._call(_prompt("judge"), judge_text(factors, profile), self.JUDGE_SHAPE % len(factors), 1.0,
+                                profile.get("avatar"))
+        if isinstance(res, dict) and isinstance(res.get("emoji"), str):
+            res["emoji"] = first_emoji(res["emoji"])
+        return res, model
 
 
 class Mock:

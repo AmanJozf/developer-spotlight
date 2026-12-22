@@ -51,9 +51,12 @@ about: `image`, `details` or `readme`. Judge a category from its own source.
   projects or facts. Jokes can exaggerate a real detail, never make up a new one.
 - Ignore popularity entirely: stars, followers, sponsors and contribution
   numbers must not move any score, even when the README shows them.
-- Judge the avatar only as an image: style, composition, colour, mood. If it
-  shows a person, say nothing about their body, face, attractiveness, gender,
-  age or ethnicity.
+- Judge the avatar only as an image: style, composition, colour, lighting,
+  background, framing, mood of the picture. If it shows a person, never describe
+  or joke about the person: no face, expression, smile, eyes, hair, clothes,
+  body, attractiveness, gender, age or ethnicity. Talk about the photo as an
+  object ("a well-lit portrait", "a lot of blue") and make the joke about the
+  picture choice, never the person in it.
 - No inferences about gender, age, ethnicity, nationality, religion, health,
   sexuality, politics, wealth or professional competence. Company, location and
   name fields are only judged as writing: never as where someone is from, who
