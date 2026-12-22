@@ -95,7 +95,7 @@ def shot_full_url(shots, login):
     url = shot_url(shots, login)
     value = shots.get(login, "")
     kind = value.split(":", 1)[1] if ":" in value else ""
-    return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "2") else url
+    return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "g", "2") else url
 
 
 def winner_map(days, factors):
@@ -545,7 +545,7 @@ a.card:hover{background:var(--panel2);text-decoration:none}
 .frame{display:flex;gap:5px;align-items:center;padding:7px 11px;background:#efede6;border-bottom:1px solid var(--line)}
 .frame u{width:7px;height:7px;border-radius:50%;background:#c9c5b8}
 .frame em{font-style:normal;font-size:11px;color:var(--dim);margin-left:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pic{height:150px;overflow:hidden;background:#ebe9e2;border-bottom:1px solid var(--line)}.pic img{width:100%;display:block}
+.pic{height:210px;overflow:hidden;background:#ebe9e2;border-bottom:1px solid var(--line)}.pic img{width:100%;display:block}
 .noshot{height:100%;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
 .pbody{padding:12px 14px 14px}.who{display:flex;gap:10px;align-items:center}.who img{border-radius:50%}.who div{flex:1;min-width:0}.who b{display:block;line-height:1.3;font-weight:600;font-size:14px}.who small{color:var(--dim);font-size:12.5px}
 .who .sc{font-weight:600;font-variant-numeric:tabular-nums}
