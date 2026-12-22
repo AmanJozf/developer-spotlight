@@ -232,6 +232,13 @@ def cap_blank(rec, factors, blanks):
     return {**rec, "scores": scores, "overall": round(sum(sc["s"] for sc in scores) / len(scores), 1)}
 
 
+NON_ENGLISH = re.compile("[\u2e80-\u9fff\uac00-\ud7af\u3040-\u30ff\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f\uf900-\ufaff]")
+
+
+class NotEnglish(ValueError):
+    pass
+
+
 def valid_verdict(raw, factors):
     scores = raw.get("scores") if isinstance(raw, dict) else None
     if not isinstance(scores, list) or len(scores) != len(factors):
@@ -242,6 +249,8 @@ def valid_verdict(raw, factors):
                     "s": max(0, min(100, int(s["score"]))), "r": clean(s.get("reason") or "", 200)})
     title = clean(raw.get("title") or "", 48)
     verdict = clean(raw.get("verdict") or "", 320)
+    if NON_ENGLISH.search(title + verdict + "".join(o["r"] for o in out)):
+        raise NotEnglish("not English")
     if not title or not verdict:
         raise ValueError("empty title or verdict")
     return {"scores": out, "title": title, "emoji": clean(raw.get("emoji") or "🏆", 8) or "🏆",
@@ -259,9 +268,17 @@ def judge_one(ai, factors, profile, mock):
             "readme_sha": profile.get("readme_sha"),
             "avatar_sha": hashlib.sha256(profile["avatar"][1]).hexdigest()[:16] if profile["avatar"] else None}
     try:
-        raw, model = ai.judge(factors, profile)
-        rec = cap_blank({**base, **valid_verdict(raw, factors), "model": model}, factors, blank_fields(profile))
-        return apply_readme_rule(rec)
+        for attempt in range(2):  # the model sometimes slips into Chinese: ask again once
+            try:
+                raw, model = ai.judge(factors, profile)
+                rec = cap_blank({**base, **valid_verdict(raw, factors), "model": model}, factors, blank_fields(profile))
+                return apply_readme_rule(rec)
+            except NotEnglish:
+                if attempt:
+                    raise
+    except NotEnglish:
+        print(f"  {profile['login']}: verdict not in English twice, will retry next run")
+        return None
     except (Declined, ValueError, KeyError, TypeError) as e:
         return {**base, "declined": clean(str(e), 80)}
     except RuntimeError as e:  # network or quota: leave for the next run

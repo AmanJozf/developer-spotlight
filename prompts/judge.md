@@ -90,3 +90,6 @@ Otherwise set it to false.
 
 - A category about a field the profile leaves empty (no location, no bio, no company, no website) gets a score
   of 0–10, however funny the emptiness is. Joking about the blank is fine; rewarding it is not.
+
+- Write every field in English only, even when the README or profile is in another language. Never output
+  Chinese, Japanese, Korean, Cyrillic or any other script in `title`, `verdict` or `reason`.
