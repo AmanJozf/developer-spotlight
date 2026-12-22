@@ -164,6 +164,29 @@ BEAUTY = {"name": "README Beauty", "emoji": "🎨", "source": "readme",
           "question": "How colourful, well designed and polished does the README look: banner, colour theme, layout, visuals?"}
 
 
+BEAUTY_WEIGHT = 2   # the beauty category counts double in the overall score
+
+
+def overall_of(scores):
+    w = [BEAUTY_WEIGHT if sc.get("f") == BEAUTY["name"] else 1 for sc in scores]
+    return round(sum(sc["s"] * k for sc, k in zip(scores, w)) / sum(w), 1)
+
+
+def apply_beauty(rec, readme):
+    """README Beauty is half the model's opinion, half a count of what the README really contains
+    (pictures, banner, animation, layout, colour); it can never go far above the count."""
+    from .ai import design_score, design_signals
+    if not rec.get("scores") or not readme:
+        return rec
+    ds = design_score(design_signals(readme))
+    scores = []
+    for sc in rec["scores"]:
+        if sc.get("f") == BEAUTY["name"]:
+            sc = dict(sc, s=min(round((sc["s"] + ds) / 2), ds + 15))
+        scores.append(sc)
+    return {**rec, "scores": scores, "overall": overall_of(scores)}
+
+
 def with_beauty(factors):
     """Every day's first category is the same: how beautiful the README is. It replaces the first README
     category the AI invented, so the day still has four categories and all three sources."""
@@ -224,7 +247,7 @@ def apply_readme_rule(rec):
         return rec
     scores = [dict(sc, s=min(sc["s"], NO_README_CATEGORY_CAP)) if sc.get("src") == "readme" else sc
               for sc in rec["scores"]]
-    overall = min(round(sum(sc["s"] for sc in scores) / len(scores), 1), NO_README_OVERALL_CAP)
+    overall = min(overall_of(scores), NO_README_OVERALL_CAP)
     return {**rec, "scores": scores, "overall": min(rec.get("overall", overall), overall)}
 
 
@@ -253,7 +276,7 @@ def cap_blank(rec, factors, blanks):
         text = f"{f.get('name', '')} {f.get('question', '')}".lower()
         hit = f.get("source") == "details" and any(w in text for k in blanks for w in BLANK_WORDS[k])
         scores.append(dict(sc, s=min(sc["s"], NO_README_CATEGORY_CAP)) if hit else sc)
-    return {**rec, "scores": scores, "overall": round(sum(sc["s"] for sc in scores) / len(scores), 1)}
+    return {**rec, "scores": scores, "overall": overall_of(scores)}
 
 
 NON_ENGLISH = re.compile("[\u2e80-\u9fff\uac00-\ud7af\u3040-\u30ff\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f\uf900-\ufaff]")
@@ -280,7 +303,7 @@ def valid_verdict(raw, factors):
     return {"scores": out, "title": title, "emoji": clean(raw.get("emoji") or "🏆", 8) or "🏆",
             "verdict": verdict, "injection": bool(raw.get("injection_attempt")),
             "unsafe": bool(raw.get("unsafe_content")),
-            "overall": round(sum(s["s"] for s in out) / len(out), 1)}
+            "overall": overall_of(out)}
 
 
 def judge_one(ai, factors, profile, mock):
@@ -296,6 +319,7 @@ def judge_one(ai, factors, profile, mock):
             try:
                 raw, model = ai.judge(factors, profile)
                 rec = cap_blank({**base, **valid_verdict(raw, factors), "model": model}, factors, blank_fields(profile))
+                rec = apply_beauty(rec, profile.get("readme"))
                 return apply_readme_rule(rec)
             except NotEnglish:
                 if attempt:

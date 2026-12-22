@@ -107,6 +107,19 @@ def design_signals(text):
     }
 
 
+def design_score(sig):
+    """0-100 from the design counts alone: pictures and deliberate layout earn points, text alone cannot."""
+    if not sig:
+        return 0
+    pts = (min(sig["images"], 8) * 4 + (12 if sig["banner_or_header_image"] else 0)
+           + min(sig["animated_images"], 2) * 8 + min(sig["centered_or_aligned_html"], 3) * 3
+           + min(sig["headings"], 5) * 2 + min(sig["explicit_colours"], 3) * 3 + min(sig["badges"], 5)
+           + min(sig["emoji"], 10) * 0.5 + (3 if sig["collapsible_sections"] else 0))
+    if sig["images"] == 0:
+        pts = min(pts, 30)  # a README without a single picture is never "beautiful"
+    return int(min(100, pts))
+
+
 def judge_text(factors, profile):
     """The user turn for one evaluation. Profile data goes in as a JSON blob."""
     lines = ["TODAY'S CATEGORIES (score each one, in this order):"]
