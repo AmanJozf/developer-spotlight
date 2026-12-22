@@ -213,6 +213,24 @@ class PipelineTest(unittest.TestCase):
         with_readme = dict(rec, readme_sha="abc")
         self.assertEqual(pipeline.apply_readme_rule(with_readme), with_readme)
 
+    def test_live_view_is_rendered_once_per_readme_and_flags_animation(self):
+        from judge import live
+        calls = []
+
+        def fake(login, token):
+            calls.append(login)
+            return live.wrap("<p>hi</p>", login), bool(live.ANIMATED.search("![x](a.gif)"))
+
+        self.assertEqual(live.capture(self.data, {"alice": "sha1"}, "t", fetch=fake), 1)
+        self.assertEqual(live.capture(self.data, {"alice": "sha1"}, "t", fetch=fake), 0)  # unchanged README
+        self.assertEqual(live.capture(self.data, {"alice": "sha2"}, "t", fetch=fake), 1)  # changed README
+        self.assertEqual(calls, ["alice", "alice"])
+        page = live.live_path(self.data, "alice").read_text(encoding="utf-8")
+        self.assertIn("Content-Security-Policy", page)
+        self.assertNotIn("<script", page)
+        self.assertTrue(live.ANIMATED.search("<img src='https://readme-typing-svg.demolab.com?lines=a'>"))
+        self.assertFalse(live.ANIMATED.search("# Hello\nplain text and a static logo.png"))
+
     def test_page_scripts_are_valid_javascript(self):
         import shutil, subprocess
         node = shutil.which("node")

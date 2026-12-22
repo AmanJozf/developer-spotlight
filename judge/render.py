@@ -187,6 +187,7 @@ def build_readme(data, today):
     index, days, factors = load(data)
     active = read_json(Path(data) / "active.json", {})
     shots = load_shots(data)
+    liveidx = read_json(Path(data) / "render" / "index.json", {})
     latest = latest_day(days, today)
     shown = days.get(latest, [])
     ranks = ranks_for(days).get(latest, {})
@@ -207,7 +208,8 @@ def build_readme(data, today):
         if rec:
             head = (f'<a href="{SITE}/u/?u={l}">{face(l, 36)} <b>@{l}</b></a><br>'
                     f'{mdesc(rec["emoji"])} <b>{mdesc(rec["title"])}</b> · {rec["overall"]}'
-                    + (f' · {MEDALS.get(rk[0], "#" + str(rk[0]))}' if rk and with_rank else ""))
+                    + (f' · {MEDALS.get(rk[0], "#" + str(rk[0]))}' if rk and with_rank else "")
+                    + (f' · <a href="{SITE}/u/?u={l}"><sub>▶ animated</sub></a>' if (liveidx.get(login) or {}).get("a") else ""))
             text = f'<sub><i>{mdesc(rec["verdict"])}</i></sub>'
         else:
             head = f'<a href="{SITE}/u/?u={l}">{face(l, 36)} <b>@{l}</b></a><br>⏳ <b>being judged…</b>'
@@ -586,6 +588,7 @@ details.cats[open]{padding-bottom:14px}
 .snip{display:flex;gap:8px;align-items:center;text-align:left}
 .snip code{flex:1;min-width:0;background:#ece9e1;border:1px solid var(--line);border-radius:0;padding:8px 10px;font-size:12px;color:#2d2a24;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#bdb8a8 transparent}
 .copy{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:0;padding:7px 13px;cursor:pointer;font-size:12.5px}.copy:hover{background:#e2dfd5}
+.livebox{display:block;width:100%;height:720px;border:1px solid var(--line);border-radius:12px;background:#0d1117}
 .shotbox{display:block;border:1px solid var(--line);border-radius:0;overflow:hidden;background:#ebe9e2}.shotbox img{display:block;width:100%}
 .shotnote{color:var(--dim);font-size:13.5px;text-align:center;border:1px dashed var(--line);border-radius:0;padding:22px}
 .hist{list-style:none;margin:0;padding:0}.hist li{border-top:1px solid var(--line)}
@@ -700,7 +703,9 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
-  if(d.shot){const a2=el('a',null,'shotbox');a2.href='https://github.com/'+u;a2.target='_blank';a2.rel='noopener';const si=el('img');si.src=d.shot;si.alt='README of '+u;a2.append(si);ss.append(a2)}
+  if(d.live){const f=el('iframe',null,'livebox');f.src='../readme/'+u.slice(0,2)+'/'+u+'.html';f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');f.setAttribute('loading','lazy');f.title='README of '+u;ss.append(f);
+    const n=el('div',d.animated?'Live view: animations play here. ':'Live view of the README. ','shotnote');n.style.marginTop='8px';const g=el('a','Open on GitHub →');g.href='https://github.com/'+u;n.append(g);ss.append(n)}
+  else if(d.shot){const a2=el('a',null,'shotbox');a2.href='https://github.com/'+u;a2.target='_blank';a2.rel='noopener';const si=el('img');si.src=d.shot;si.alt='README of '+u;a2.append(si);ss.append(a2)}
   else{const n=el('div',null,'shotnote');n.append('Screenshots are taken for new and spotlighted developers. ');const g=el('a','View the profile on GitHub →');g.href='https://github.com/'+u;n.append(g);ss.append(n)}
   wrap.append(ss);
 
@@ -855,6 +860,9 @@ def site(data, out, today):
                 u["wins"] = wmap[u["login"]]
                 u["winlog"] = wlog.get(u["login"], [])
             u["history"] = [apply_readme_rule(h) for h in u.get("history", [])]
+            if (out / "readme" / u["login"][:2] / f"{u['login']}.html").exists():
+                u["live"] = True
+                u["animated"] = bool((liveidx.get(u["login"]) or {}).get("a"))
             for h in u.get("history", []):
                 rk = ranks.get(h.get("date"), {}).get(u["login"])
                 if rk:
@@ -863,6 +871,13 @@ def site(data, out, today):
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f.name).write_text(json.dumps(u, ensure_ascii=False), encoding="utf-8")
 
+    liveidx = read_json(data / "render" / "index.json", {})
+    for login in index:
+        src = data / "render" / login[:2] / f"{login}.html"
+        if login in liveidx and src.exists():
+            dest = out / "readme" / login[:2]
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest / f"{login}.html")
     (out / "examples").mkdir(parents=True, exist_ok=True)
     for name, svg in sample_svgs().items():
         (out / "examples" / f"{name}.svg").write_text(svg, encoding="utf-8")
