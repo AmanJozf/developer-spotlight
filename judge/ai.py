@@ -5,6 +5,7 @@ Uses the Gemini REST API directly so the project has no dependencies.
 import base64
 import hashlib
 import json
+import re
 import random
 import time
 import urllib.error
@@ -72,12 +73,29 @@ def judge_schema(n):
     }
 
 
+def compact_readme(text):
+    """README text without the markup noise that costs tokens but says nothing about the person:
+    badges, image and link URLs, HTML tags, comments and blank runs. Words are kept as they are."""
+    t = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    t = re.sub(r"!\[([^\]]*)\]\([^)]*\)", lambda m: f"[image: {m.group(1)[:40]}]" if m.group(1).strip() else "", t)
+    t = re.sub(r"<img\b[^>]*?alt=[\"']([^\"']*)[\"'][^>]*>", lambda m: f"[image: {m.group(1)[:40]}]" if m.group(1).strip() else "", t, flags=re.I)
+    t = re.sub(r"<(?:img|picture|source|svg)\b[^>]*>", "", t, flags=re.I)
+    t = re.sub(r"\[(\[image:[^\]]*\])\]\([^)]*\)", r"\1", t)  # linked image -> image
+    t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)        # [text](url) -> text
+    t = re.sub(r"</?[a-zA-Z][^>]*>", " ", t)                 # remaining HTML tags
+    t = re.sub(r"https?://\S+", "", t)                       # bare URLs
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n\s*\n(\s*\n)+", "\n\n", t)
+    return t.strip()
+
+
 def judge_text(factors, profile):
     """The user turn for one evaluation. Profile data goes in as a JSON blob."""
     lines = ["TODAY'S CATEGORIES (score each one, in this order):"]
     for i, f in enumerate(factors, 1):
         lines.append(f"{i}. {f['emoji']} {f['name']} [{f.get('source') or 'readme'}]: {f['question']}")
     readme = profile.get("readme")
+    readme = compact_readme(readme) if readme else readme
     blob = {
         "login": profile["login"],
         "display_name": profile.get("name"),
@@ -104,6 +122,8 @@ class Gemini:
     def __init__(self, key, model):
         self.key = key
         self.model = model
+        self.lean = True  # ask for no thinking tokens and low image resolution; dropped if the model refuses them
+        self.usage = {"calls": 0, "prompt": 0, "output": 0, "thoughts": 0}
 
     def _call(self, system, parts, schema, temperature):
         body = {
@@ -116,24 +136,38 @@ class Gemini:
                 "maxOutputTokens": 4096,
             },
         }
-        req = urllib.request.Request(
-            API.format(model=self.model),
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", "x-goog-api-key": self.key},
-        )
+        lean = self.lean
+        if lean:
+            body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+            body["generationConfig"]["mediaResolution"] = "MEDIA_RESOLUTION_LOW"
+        payload = json.dumps(body).encode()
+        headers = {"Content-Type": "application/json", "x-goog-api-key": self.key}
         for attempt in range(4):
             try:
+                req = urllib.request.Request(API.format(model=self.model), data=payload, headers=headers)
                 with urllib.request.urlopen(req, timeout=90) as resp:
                     data = json.load(resp)
                 break
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", "replace")[:300]
+                if e.code == 400 and lean:  # this model does not take the token savers: go on without them
+                    print(f"Gemini rejected the lean settings, continuing without them: {detail[:120]}")
+                    self.lean = lean = False
+                    body["generationConfig"].pop("thinkingConfig", None)
+                    body["generationConfig"].pop("mediaResolution", None)
+                    payload = json.dumps(body).encode()
+                    continue
                 if e.code not in RETRY_STATUS or attempt == 3:
                     raise RuntimeError(f"Gemini HTTP {e.code}: {detail}") from None
             except (urllib.error.URLError, TimeoutError) as e:
                 if attempt == 3:
                     raise RuntimeError(f"Gemini unreachable: {e}") from None
             time.sleep(2 ** attempt * 2 + random.random())
+        u = data.get("usageMetadata") or {}
+        self.usage["calls"] += 1
+        self.usage["prompt"] += u.get("promptTokenCount", 0)
+        self.usage["output"] += u.get("candidatesTokenCount", 0)
+        self.usage["thoughts"] += u.get("thoughtsTokenCount", 0)
         cands = data.get("candidates") or []
         parts_out = (cands[0].get("content") or {}).get("parts") if cands else None
         text = "".join(p.get("text", "") for p in parts_out or [] if not p.get("thought"))

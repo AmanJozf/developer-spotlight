@@ -32,6 +32,16 @@ def main():
             ai, fetch = None, None
             print("GEMINI_API_KEY or GITHUB_TOKEN is not set: nothing will be judged, pages are still built.")
         pipeline.run(args.data, ROOT, ROOT / "profiles", ai, fetch, token=token, now=now, mock=args.mock)
+        usage = getattr(ai, "usage", None)
+        if usage and usage["calls"]:
+            path = Path(args.data) / "usage" / f"{date}.json"
+            total = pipeline.read_json(path, {"calls": 0, "prompt": 0, "output": 0, "thoughts": 0})
+            for k in total:
+                total[k] += usage[k]
+            pipeline.write_json(path, total, indent=1)
+            print(f"Gemini this run: {usage['calls']} calls, {usage['prompt']} prompt, {usage['output']} output, "
+                  f"{usage['thoughts']} thinking tokens. Today so far: {total['calls']} calls, "
+                  f"{total['prompt'] + total['output'] + total['thoughts']} tokens.")
     if args.command == "run" and not args.mock:
         try:
             notify.notify_yesterday(args.data, token)
