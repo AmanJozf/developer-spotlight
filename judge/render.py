@@ -294,7 +294,7 @@ Already joined? Open your file again, change `{{"v": 1}}` to `{{"v": 2}}` and pr
         out.append("Winners appear after the first verdicts.")
 
     if len(ranked) > SHOWN:
-        out.append(f"\n<details>\n<summary><b>Ranks {SHOWN + 1} to {len(ranked)}</b> (click to open)</summary>\n")
+        out.append(f"\n<details open>\n<summary><b>Ranks {SHOWN + 1} to {len(ranked)}</b></summary>\n")
         out.append(cards_table([profile_card(r["login"], r) for r in ranked[SHOWN:]], 3))
         out.append("\n</details>")
 
