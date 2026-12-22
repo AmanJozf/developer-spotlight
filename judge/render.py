@@ -409,8 +409,9 @@ def rank_label(rank, suffix=""):
     return f"{medal} #{rank[0]} of {rank[1]}{suffix}".strip()
 
 
-def badge_svg(entry, rank=None):
-    left = "Developer Spotlight"
+def badge_svg(entry, rank=None, date=None):
+    """With a date the badge is frozen to that day: its rank, award and score, whatever happens later."""
+    left = "Developer Spotlight" + (f" · {date}" if date else "")
     if entry.get("t"):
         parts = []
         if rank:
@@ -431,8 +432,8 @@ def badge_svg(entry, rank=None):
         f'<text x="{lw + rw / 2}" y="16" font-weight="bold">{esc(right)}</text></g></svg>')
 
 
-def winner_badge_svg(info):
-    left = "Developer Spotlight"
+def winner_badge_svg(info, dated=False):
+    left = "Developer Spotlight" + (f" · {info['date']}" if dated else "")
     wins = info["wins"]
     if len(wins) == 1:
         right = f"🏆 {wins[0]['e']} {_short(wins[0]['f'], 24)} · {wins[0]['s']}"
@@ -469,7 +470,7 @@ def card_svg(login, rec, rank=None):
             f'<rect x="270" y="{y - 9}" width="150" height="8" rx="4" fill="#2b3245"/>'
             f'<rect x="270" y="{y - 9}" width="{150 * s["s"] / 100:.0f}" height="8" rx="4" fill="url(#g)"/>'
             f'<text x="456" y="{y}" fill="#fff" font-size="12" text-anchor="end">{s["s"]}</text>')
-    rk = rank_label(rank, " today")
+    rk = rank_label(rank, f" on {rec['date']}" if rec.get("date") else "")
     h = 104 + 20 * len(rec["scores"][:5])
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="{h}" viewBox="0 0 480 {h}" role="img" '
@@ -672,6 +673,10 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(d.wins){const wn=d.wins.wins.map(w=>(w.e||'')+' '+w.f).join(', ');
     const wb=SITE+'/winner/'+u+'.svg';
     const first=box.firstChild;box.insertBefore(snippet('Winner badge · Markdown','Gold, and separate from your rank badge. You won '+(d.wins.wins.length>1?d.wins.wins.length+' categories':'a category')+' on '+d.wins.date+': '+wn+'.','[![Developer Spotlight winner]('+wb+')]('+link+')',wb),first)}
+  if(latest&&latest.r&&latest.r<=99){const fb=SITE+'/badge/'+latest.date+'/'+u+'.svg';
+    box.append(snippet('Badge of '+latest.date+' · Markdown','Frozen: it always shows the rank you had on '+latest.date+' (#'+latest.r+' of '+latest.n+'), even after later rounds. Good for bragging about one specific day.','[![Developer Spotlight '+latest.date+']('+fb+')]('+SITE+'/days/'+latest.date+'.html)',fb))}
+  if(d.wins){const fw=SITE+'/winner/'+d.wins.date+'/'+u+'.svg';
+    box.append(snippet('Winner badge of '+d.wins.date+' · Markdown','Frozen gold badge for the categories you won on '+d.wins.date+'.','[![Developer Spotlight winner '+d.wins.date+']('+fw+')]('+SITE+'/days/'+d.wins.date+'.html)',fw))}
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
@@ -686,7 +691,9 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(older.length){const hs=section('History');const ul=el('ul',null,'hist');
     for(const h of older){const li=el('li');const det=el('details');const sm=el('summary');
       sm.append(el('span',h.date,'d'),el('span',h.declined?'The AI declined to judge this day':(h.emoji||'')+' '+h.title),el('span',h.declined?'':String(h.overall),'s'));det.append(sm);
-      if(!h.declined){const body=el('div');body.append(el('p',h.verdict),bars(h));det.append(body)}li.append(det);ul.append(li)}
+      if(!h.declined){const body=el('div');body.append(el('p',h.verdict),bars(h));
+        if(h.r&&h.r<=99){const fb=SITE+'/badge/'+h.date+'/'+u+'.svg';body.append(snippet('Badge of '+h.date+' · Markdown','Frozen at #'+h.r+' of '+h.n+' on that day.','[![Developer Spotlight '+h.date+']('+fb+')]('+SITE+'/days/'+h.date+'.html)',fb))}
+        det.append(body)}li.append(det);ul.append(li)}
     hs.append(ul);wrap.append(hs)}
 }).catch(()=>{root.textContent='@'+u+' has no verdict yet. New members are judged within minutes.'});
 </script>"""
@@ -842,6 +849,25 @@ def site(data, out, today):
     for login, info in wmap.items():
         if login in index:
             (out / "winner" / f"{login}.svg").write_text(winner_badge_svg(info), encoding="utf-8")
+
+    # Frozen badges per day: the rank badge of everyone ranked in the top TOP that day, and the gold badge of
+    # every category winner of that day. They never change, so a badge pasted from an issue stays true.
+    for date, drecs in days.items():
+        rk = ranks.get(date, {})
+        (out / "badge" / date).mkdir(parents=True, exist_ok=True)
+        for r_ in eligible(drecs):
+            pos = rk.get(r_["login"])
+            if pos and pos[0] <= TOP:
+                entry = {"t": r_["title"], "e": r_["emoji"], "s": r_["overall"]}
+                (out / "badge" / date / f"{r_['login']}.svg").write_text(badge_svg(entry, pos, date), encoding="utf-8")
+        won = {}
+        for f, r_, sc in winners(drecs, factors.get(date, {})):
+            won.setdefault(r_["login"], []).append({"f": f["name"], "e": f["emoji"], "s": sc["s"]})
+        if won:
+            (out / "winner" / date).mkdir(parents=True, exist_ok=True)
+        for login, wins in won.items():
+            (out / "winner" / date / f"{login}.svg").write_text(
+                winner_badge_svg({"date": date, "wins": wins}, True), encoding="utf-8")
 
     # A badge for every member, a card for everyone with a verdict.
     for login, entry in index.items():

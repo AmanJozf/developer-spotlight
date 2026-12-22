@@ -144,9 +144,11 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(notify.notify_yesterday(self.data, "t", later, fake), 7)
         title, text = sent[0]
         self.assertEqual(title, "\U0001f3c5 Top 10 of 2026-12-21")
-        self.assertEqual(len(set(__import__("re").findall(r"@([a-z0-9-]+)", text.split("\n\n")[0]))), 10)
+        mentioned = set(__import__("re").findall(r"@([a-z0-9-]+)", text.split("\n\n")[0]))
+        top10 = {r["login"] for r in render.top_n(render.load(self.data)[1]["2026-12-21"], 10)}
+        self.assertTrue(top10 <= mentioned)  # category winners outside the top 10 are told too
         winner = render.top_n(render.load(self.data)[1]["2026-12-21"], 1)[0]["login"]
-        self.assertIn(f"/badge/{winner}.svg", text)
+        self.assertIn(f"/badge/2026-12-21/{winner}.svg", text)  # frozen to the day, not the live badge
         self.assertIsNone(notify.notify_yesterday(self.data, "t", later, fake))  # only once
         self.assertEqual(len(sent), 1)
 
