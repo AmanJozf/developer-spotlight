@@ -12,7 +12,6 @@ A free, open-source **GitHub profile README** gallery, leaderboard and badge gen
 
 [![Stars](https://img.shields.io/github/stars/OpenSourceAds/developer-spotlight?style=flat&color=7c3aed)](https://github.com/OpenSourceAds/developer-spotlight/stargazers)
 [![Forks](https://img.shields.io/github/forks/OpenSourceAds/developer-spotlight?style=flat&color=7c3aed)](https://github.com/OpenSourceAds/developer-spotlight/forks)
-[![Last verdict](https://img.shields.io/github/last-commit/OpenSourceAds/developer-spotlight/data?label=last%20verdict&color=ec4899)](https://github.com/OpenSourceAds/developer-spotlight/commits/data)
 [![License](https://img.shields.io/github/license/OpenSourceAds/developer-spotlight?color=555)](LICENSE)
 
 </div>
