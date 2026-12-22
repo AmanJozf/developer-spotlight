@@ -8,9 +8,9 @@ from pathlib import Path
 from .pipeline import read_json, write_json
 
 VIEWPORT, MARGIN, THUMB_HEIGHT, FULL_HEIGHT = 1000, 20, 620, 2400
-# index value: "<readme sha>:i" when the thumbnail and the tall shot exist, "<readme sha>:j" for the thumbnail only.
+# index value: "<readme sha>:k" when the thumbnail and the tall shot exist, "<readme sha>:l" for the thumbnail only.
 # ":f", ":t" and ":2" are the older, unpadded shots: still shown, re-shot when there is room.
-CURRENT = ("i", "j")
+CURRENT = ("k", "l")
 
 
 
@@ -23,7 +23,7 @@ def has_shot(index, login, sha, full):
     if not value.startswith(sha):
         return False
     kind = value.split(":", 1)[1] if ":" in value else ""
-    return kind == "i" or (not full and kind == "j")
+    return kind == "k" or (not full and kind == "l")
 
 
 def capture(data, targets, limit=30):
@@ -76,10 +76,17 @@ def capture(data, targets, limit=30):
                 for full, cap in ((True, FULL_HEIGHT), (False, THUMB_HEIGHT)):
                     if full and not full_wanted:
                         continue
+                    # Cut the README itself at `cap` (overflow is hidden), so the frame's bottom border and rounded
+                    # corners are part of the picture instead of the crop slicing through the content.
+                    box = page.evaluate("""(cap) => {
+                        const el = window.__shotEl;
+                        el.style.setProperty('max-height', cap + 'px', 'important');
+                        const r = el.getBoundingClientRect();
+                        return {x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height};
+                    }""", cap)
                     page.screenshot(path=str(shot_path(data, login, full)), type="jpeg", quality=72, full_page=True,
-                                    clip={"x": box["x"], "y": box["y"], "width": box["width"],
-                                          "height": min(box["height"], cap)})
-                index[login] = sha + (":i" if full_wanted else ":j")
+                                    clip={"x": box["x"], "y": box["y"], "width": box["width"], "height": box["height"]})
+                index[login] = sha + (":k" if full_wanted else ":l")
                 done += 1
             except Exception as e:
                 print(f"  screenshot {login}: {str(e)[:120]}")

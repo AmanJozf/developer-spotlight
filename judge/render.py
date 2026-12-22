@@ -95,7 +95,7 @@ def shot_full_url(shots, login):
     url = shot_url(shots, login)
     value = shots.get(login, "")
     kind = value.split(":", 1)[1] if ":" in value else ""
-    return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "g", "i", "2") else url
+    return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "g", "i", "k", "2") else url
 
 
 def win_log(days, factors):
