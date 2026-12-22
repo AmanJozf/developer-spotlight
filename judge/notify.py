@@ -23,9 +23,7 @@ def body(date, top, total, wins=()):
         rows.append(f"| {MEDALS.get(i, i)} | [@{r['login']}]({SITE}/u/?u={r['login']}) | {mdesc(r['emoji'])} {mdesc(r['title'])} | **{r['overall']}** |")
     out = (f"Congratulations {names}!\n\n"
            f"You ranked in the **top 10 of {total} developers** judged on {date}. "
-           f"The judging categories change every day, so ranks only compare within one day. "
-           f"The ranks below are the final ranks of {date}; your profile page shows your latest day, "
-           f"which can be a different one. [See the whole day]({day}).\n\n"
+           f"The judging categories change every day, so ranks only compare within one day.\n\n"
            + "\n".join(rows))
     if wins:
         out += f"\n\n## Category winners of {date}\n\n" + "\n".join(

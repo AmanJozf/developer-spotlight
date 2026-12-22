@@ -673,23 +673,28 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   const p=el('div',null,'prof');const img=el('img');img.src='https://github.com/'+u+'.png?size=200';img.width=96;img.height=96;img.alt='';
   const a=el('a','@'+u);a.href='https://github.com/'+u;
   const meta=el('div',null,'meta');meta.append(a);
-  if(latest&&latest.r){meta.append(el('span','#'+latest.r+' of '+latest.n+' on '+latest.date))}
+  const medal=n=>n==1?'🥇 ':n==2?'🥈 ':n==3?'🥉 ':n<=10?'🏅 ':'';
+  const ranked=(d.history||[]).filter(h=>!h.declined&&h.r);
+  const best=ranked.slice().sort((x,y)=>x.r-y.r||(x.date<y.date?1:-1))[0];
+  if(latest&&latest.r)meta.append(el('span','Latest: '+medal(latest.r)+'#'+latest.r+' of '+latest.n+' on '+latest.date));
+  if(best&&best!==latest)meta.append(el('span','Best: '+medal(best.r)+'#'+best.r+' of '+best.n+' on '+best.date));
   if(d.joined)meta.append(el('span','joined '+d.joined.slice(0,10)));
   if(d.active_until)meta.append(el('span',new Date(d.active_until)>new Date()?'judged daily until '+d.active_until.slice(0,10):'not in the daily round'));
   p.append(img,el('h1',d.name||u),meta);wrap.append(p);
 
-  const bs=section('Show it on your profile');const box=el('div',null,'badgebox');
-  box.append(snippet('Badge · Markdown','One slim line with your award, score and rank of the day. Paste it into your profile README.md (or any Markdown file). It updates by itself after every verdict.','[![Developer Spotlight]('+badge+')]('+link+')',badge));
-  box.append(snippet('Badge · HTML','The same badge as HTML, for places that do not render Markdown: your own website, a blog, or an HTML README where you want to set the size.','<a href="'+link+'"><img src="'+badge+'" alt="Developer Spotlight"></a>'));
-  if(latest)box.append(snippet('Card · Markdown','A bigger card with the score of every category of the day, not just the total. Fits a README with some room to spare.','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')',SITE+'/card/'+u+'.svg'));
+  const bs=section('Show it on your profile');const box=el('div',null,'badgebox');const live=[];
+  live.push(snippet('Badge · Markdown','One slim line with your award, score and rank of the day. Paste it into your profile README.md (or any Markdown file). It updates by itself after every verdict.','[![Developer Spotlight]('+badge+')]('+link+')',badge));
+  live.push(snippet('Badge · HTML','The same badge as HTML, for places that do not render Markdown: your own website, a blog, or an HTML README where you want to set the size.','<a href="'+link+'"><img src="'+badge+'" alt="Developer Spotlight"></a>'));
+  if(latest)live.push(snippet('Card · Markdown','A bigger card with the score of every category of the day, not just the total. Fits a README with some room to spare.','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')',SITE+'/card/'+u+'.svg'));
   if(d.wins){const wn=d.wins.wins.map(w=>(w.e||'')+' '+w.f).join(', ');
     const wb=SITE+'/winner/'+u+'.svg';
-    const first=box.firstChild;box.insertBefore(snippet('Winner badge · Markdown','Gold, and separate from your rank badge. You won '+(d.wins.wins.length>1?d.wins.wins.length+' categories':'a category')+' on '+d.wins.date+': '+wn+'.','[![Developer Spotlight winner]('+wb+')]('+link+')',wb),first)}
+    live.unshift(snippet('Winner badge · Markdown','Gold, and separate from your rank badge. You won '+(d.wins.wins.length>1?d.wins.wins.length+' categories':'a category')+' on '+d.wins.date+': '+wn+'.','[![Developer Spotlight winner]('+wb+')]('+link+')',wb))}
+  for(const w of (d.winlog||[]).slice(0,3)){const fw=SITE+'/winner/'+w.date+'/'+u+'.svg';
+    box.append(snippet('Winner badge of '+w.date+' · Markdown','Frozen gold badge for the '+(w.wins.length>1?w.wins.length+' categories':'category')+' you won on '+w.date+': '+w.wins.map(x=>(x.e||'')+' '+x.f).join(', ')+'.','[![Developer Spotlight winner '+w.date+']('+fw+')]('+SITE+'/days/'+w.date+'.html)',fw))}
   const dated=(d.history||[]).filter(h=>!h.declined&&h.r&&h.r<=99).sort((x,y)=>x.r-y.r||(x.date<y.date?1:-1)).slice(0,3);
   for(const h of dated){const fb=SITE+'/badge/'+h.date+'/'+u+'.svg';
     box.append(snippet('Badge of '+h.date+' (#'+h.r+' of '+h.n+') · Markdown','Frozen: it always shows the rank you had on '+h.date+', even after later rounds. Good for bragging about one specific day.','[![Developer Spotlight '+h.date+']('+fb+')]('+SITE+'/days/'+h.date+'.html)',fb))}
-  for(const w of (d.winlog||[]).slice(0,3)){const fw=SITE+'/winner/'+w.date+'/'+u+'.svg';
-    box.append(snippet('Winner badge of '+w.date+' · Markdown','Frozen gold badge for the '+(w.wins.length>1?w.wins.length+' categories':'category')+' you won on '+w.date+': '+w.wins.map(x=>(x.e||'')+' '+x.f).join(', ')+'.','[![Developer Spotlight winner '+w.date+']('+fw+')]('+SITE+'/days/'+w.date+'.html)',fw))}
+  live.forEach(x=>box.append(x));
   bs.append(box);wrap.append(bs);
 
   const ss=section('Profile README');
