@@ -8,9 +8,9 @@ from pathlib import Path
 from .pipeline import read_json, write_json
 
 VIEWPORT, MARGIN, THUMB_HEIGHT, FULL_HEIGHT = 1000, 20, 620, 2400
-# index value: "<readme sha>:g" when the thumbnail and the tall shot exist, "<readme sha>:h" for the thumbnail only.
+# index value: "<readme sha>:i" when the thumbnail and the tall shot exist, "<readme sha>:j" for the thumbnail only.
 # ":f", ":t" and ":2" are the older, unpadded shots: still shown, re-shot when there is room.
-CURRENT = ("g", "h")
+CURRENT = ("i", "j")
 
 
 
@@ -23,7 +23,7 @@ def has_shot(index, login, sha, full):
     if not value.startswith(sha):
         return False
     kind = value.split(":", 1)[1] if ":" in value else ""
-    return kind == "g" or (not full and kind == "h")
+    return kind == "i" or (not full and kind == "j")
 
 
 def capture(data, targets, limit=30):
@@ -54,13 +54,20 @@ def capture(data, targets, limit=30):
                     pass
                 page.evaluate("window.scrollTo(0, 0)")
                 page.wait_for_timeout(300)
-                # Give the README room to breathe and keep wide widgets inside the frame.
-                page.add_style_tag(content="#readme{padding:32px 40px 36px !important;background:#0d1117 !important;"
-                                           "box-sizing:border-box;overflow:hidden}"
-                                           "#readme article{overflow:hidden}#readme img{max-width:100%}")
-                page.wait_for_timeout(250)
+                # Give the README room to breathe: padding and a visible border on the article itself.
+                page.evaluate("""() => {
+                    const el = document.querySelector('#readme article.markdown-body') || document.querySelector('article.markdown-body')
+                               || document.querySelector('#readme');
+                    const set = (k, v) => el.style.setProperty(k, v, 'important');
+                    set('box-sizing', 'border-box'); set('padding', '32px 40px 36px'); set('overflow', 'hidden');
+                    set('border', '2px solid #4c566a'); set('border-radius', '12px'); set('background', '#0d1117');
+                    el.querySelectorAll('img').forEach(i => i.style.setProperty('max-width', '100%', 'important'));
+                    window.__shotEl = el;
+                    return null;
+                }""")
+                page.wait_for_timeout(300)
                 box = page.evaluate("""() => {
-                    const r = (document.querySelector('#readme') || document.querySelector('article.markdown-body')).getBoundingClientRect();
+                    const r = window.__shotEl.getBoundingClientRect();
                     return {x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height};
                 }""")
                 if box["width"] < 100 or box["height"] < 20:
@@ -70,10 +77,9 @@ def capture(data, targets, limit=30):
                     if full and not full_wanted:
                         continue
                     page.screenshot(path=str(shot_path(data, login, full)), type="jpeg", quality=72, full_page=True,
-                                    clip={"x": max(box["x"] - MARGIN, 0), "y": box["y"],
-                                          "width": box["width"] + 2 * MARGIN,
-                                          "height": min(box["height"] + MARGIN, cap)})
-                index[login] = sha + (":g" if full_wanted else ":h")
+                                    clip={"x": box["x"], "y": box["y"], "width": box["width"],
+                                          "height": min(box["height"], cap)})
+                index[login] = sha + (":i" if full_wanted else ":j")
                 done += 1
             except Exception as e:
                 print(f"  screenshot {login}: {str(e)[:120]}")

@@ -95,7 +95,7 @@ def shot_full_url(shots, login):
     url = shot_url(shots, login)
     value = shots.get(login, "")
     kind = value.split(":", 1)[1] if ":" in value else ""
-    return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "g", "2") else url
+    return url.replace(f"/{login}.jpg", f"/{login}-full.jpg") if url and kind in ("f", "g", "i", "2") else url
 
 
 def win_log(days, factors):
@@ -170,8 +170,8 @@ def cards_table(items, cols):
         width = f' width="{100 // cols}%" valign="top"'
         cells = []
         for it in group:
-            parts = [it["head"], it["text"], it["shot"]]
-            cells.append(f"<td{width}>" + "<br>".join(x for x in parts if x) + "</td>")
+            body = "<br>".join([it["head"], it["text"]]) + ("<br><br>" + it["shot"] if it["shot"] else "")
+            cells.append(f"<td{width}>{body}</td>")
         cells += ["<td></td>"] * (cols - len(group))
         out.append("<tr>" + "".join(cells) + "</tr>")
     out.append("</table>")
