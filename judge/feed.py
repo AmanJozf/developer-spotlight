@@ -104,10 +104,11 @@ def sync(data, index, date, token, poster=post_comment, discussion=None, pause=P
     discussion = discussion or find_or_create_discussion(token)
     posted = 0
     for key, login in todo[:PER_RUN]:
-        first = (index.get(login) or {}).get("n", 0) <= 1
+        first = f"join:{login}" not in done and (index.get(login) or {}).get("n", 0) <= 1  # already welcomed: no second ping
         text = verdict(day[login], date, ranks.get(login), first)
         poster(token, discussion, text)
         done[key] = 1
+        done[f"join:{login}"] = 1  # the first verdict was the welcome; later ones never @mention
         posted += 1
         write_json(path, {"done": done}, indent=0)  # saved as we go: a crash never causes a double post
         time.sleep(pause)
