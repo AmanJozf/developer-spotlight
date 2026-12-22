@@ -267,15 +267,12 @@ class PipelineTest(unittest.TestCase):
         index["seedy"] = {"v": 1, "seed": True}
         sent = []
         poster = lambda token, d, text: sent.append(text)
-        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 0)  # first run: baseline only
-        self.assertEqual(sent, [])
-        index["newbie"] = {"v": 1}
-        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 1)
-        self.assertIn("Welcome, @newbie", sent[0])
-        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 0)  # never twice
+        n = feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0)
+        self.assertEqual(n, len(sent))
+        self.assertTrue(any("Welcome, @alice" in t for t in sent))
+        self.assertTrue(any("Top 1 today" in t and "badge/" in t for t in sent))  # the best verdict gets the badge tip
         self.assertFalse(any("seedy" in t for t in sent))
-        rec = self.day("2026-12-21")["alice"]
-        self.assertIn("alice", feed.verdict(rec, "2026-12-21"))
+        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 0)  # never twice
 
 
 if __name__ == "__main__":

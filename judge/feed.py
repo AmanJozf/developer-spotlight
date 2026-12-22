@@ -1,8 +1,8 @@
 """The Developer Arrival Feed: one permanent GitHub Discussion, one short comment when someone joins and
 one when someone is evaluated. Invited (seeded) developers get no comment, because nobody asked them.
 
-`feed.json` on the data branch remembers what was posted, so a re-run never posts twice. The first run only
-records what already exists, it does not flood the thread with history.
+`feed.json` on the data branch remembers what was posted, so a re-run never posts twice. The first run catches up
+on everyone already there, a few dozen comments per run.
 """
 import json
 import time
@@ -11,10 +11,12 @@ from pathlib import Path
 
 from . import ACTIVE_DAYS, NAME, OWNER, SITE
 from .pipeline import read_day, read_json, write_json
-from .render import mdesc
+from datetime import datetime, timezone
+
+from .render import MEDALS, mdesc, top_n
 
 TITLE = "🎉 Developer Arrival Feed"
-PER_RUN = 20       # GitHub rate-limits comment creation; the rest waits for the next run
+PER_RUN = 40       # GitHub rate-limits comment creation; the rest waits for the next run
 PAUSE = 1.5
 
 INTRO = f"""## 🎉 Developer Arrival Feed
@@ -67,17 +69,21 @@ def welcome(login):
             f"👉 [Your page]({SITE}/u/?u={login}) · [Today's board]({SITE}/)")
 
 
-def verdict(rec, date):
+def verdict(rec, date, rank=None):
     login = rec["login"]
     best = max(rec.get("scores") or [{"s": 0, "f": "", "e": ""}], key=lambda s: s["s"])
     line = mdesc(rec.get("verdict") or "")
     if len(line) > 150:
         line = line[:147].rsplit(" ", 1)[0] + "…"
+    badge = ""
+    if rank and rank <= 10:
+        badge = (f"\n\n**{MEDALS.get(rank, '🏅')} Top {rank} today, well done!** Show it off: paste this into your profile README\n"
+                 f"```markdown\n[![Developer Spotlight]({SITE}/badge/{login}.svg)]({SITE}/u/?u={login})\n```")
     return (f"### {mdesc(rec['emoji'])} {mdesc(rec['title'])}\n"
             f"[@{login}]({SITE}/u/?u={login}) · **{rec['overall']}**/100 · best at {mdesc(best['e'])} "
             f"{mdesc(best['f'])} ({best['s']})\n\n"
             f"> _{line}_\n\n"
-            f"[Full verdict]({SITE}/u/?u={login}) · [All of {date}]({SITE}/days/{date}.html)")
+            f"[Full verdict]({SITE}/u/?u={login}) · [All of {date}]({SITE}/days/{date}.html)" + badge)
 
 
 def sync(data, index, date, token, poster=post_comment, discussion=None, pause=PAUSE):
@@ -87,20 +93,22 @@ def sync(data, index, date, token, poster=post_comment, discussion=None, pause=P
     day = read_day(data, date)
     keys_now = {f"join:{l}": f"{l}" for l, e in index.items() if not e.get("seed")}
     keys_now.update({f"eval:{l}:{date}": l for l, r in day.items() if not r.get("declined")})
-    if state is None:  # first run: create the thread, remember the past, do not announce it
-        if token and poster is post_comment:
-            find_or_create_discussion(token)
-        write_json(path, {"done": {k: 1 for k in keys_now}}, indent=0)
-        return 0
-    done = state["done"]
+    done = (state or {}).get("done", {})
     todo = [(k, l) for k, l in keys_now.items() if k not in done]
-    todo.sort(key=lambda kl: (not kl[0].startswith("join:"), kl[1]))  # welcomes before verdicts
+    def joined(l):
+        try:
+            t = datetime.fromisoformat(index.get(l, {}).get("j") or "")
+            return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return datetime.max.replace(tzinfo=timezone.utc)
+    todo.sort(key=lambda kl: (joined(kl[1]), not kl[0].startswith("join:")))  # oldest member first, welcome before verdict
+    ranks = {r["login"]: i for i, r in enumerate(top_n(list(day.values()), 10), 1)}
     if not todo:
         return 0
     discussion = discussion or find_or_create_discussion(token)
     posted = 0
     for key, login in todo[:PER_RUN]:
-        text = welcome(login) if key.startswith("join:") else verdict(day[login], date)
+        text = welcome(login) if key.startswith("join:") else verdict(day[login], date, ranks.get(login))
         poster(token, discussion, text)
         done[key] = 1
         posted += 1
