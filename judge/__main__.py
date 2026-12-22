@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import MODEL, ROOT
 from . import avatars, notify, pipeline, render, shots
-from .ai import Gemini, Mock
+from .ai import Gemini, Mock, Qwen
 from .github import fetch_profiles, mock_profiles
 
 
@@ -26,6 +26,9 @@ def main():
         key, token = os.environ.get("GEMINI_API_KEY"), os.environ.get("GITHUB_TOKEN")
         if args.mock:
             ai, fetch = Mock(), mock_profiles
+        elif os.environ.get("DASHSCOPE_API_KEY") and os.environ.get("QWEN_BASE_URL") and token:
+            ai, fetch = Qwen(os.environ["DASHSCOPE_API_KEY"], os.environ.get("QWEN_MODEL") or "qwen3.7-flash",
+                             os.environ["QWEN_BASE_URL"]), fetch_profiles
         elif key and token:
             ai, fetch = Gemini(key, MODEL), fetch_profiles
         else:
@@ -39,7 +42,7 @@ def main():
             for k in total:
                 total[k] += usage[k]
             pipeline.write_json(path, total, indent=1)
-            print(f"Gemini this run: {usage['calls']} calls, {usage['prompt']} prompt, {usage['output']} output, "
+            print(f"{type(ai).__name__} this run: {usage['calls']} calls, {usage['prompt']} prompt, {usage['output']} output, "
                   f"{usage['thoughts']} thinking tokens. Today so far: {total['calls']} calls, "
                   f"{total['prompt'] + total['output'] + total['thoughts']} tokens.")
     if args.command == "run" and not args.mock:

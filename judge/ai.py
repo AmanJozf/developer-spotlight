@@ -195,6 +195,74 @@ class Gemini:
         return self._call(_prompt("judge"), parts, judge_schema(len(factors)), 1.0)
 
 
+class Qwen:
+    """Alibaba Cloud Model Studio (Qwen) through its OpenAI-compatible endpoint. Same two methods as Gemini.
+    Thinking is switched off (qwen3.7 thinks by default) and the JSON shape is described in the prompt,
+    because json_schema is not available together with image input."""
+    FACTORS_SHAPE = ('{"theme": string, "factors": [{"name": string, "emoji": string, "question": string, '
+                     '"source": "image" | "details" | "readme"}]} with exactly %d items in "factors"')
+    JUDGE_SHAPE = ('{"scores": [{"score": integer 0-100, "reason": string}] (exactly %d items, in the order of the '
+                   'categories), "title": string, "emoji": string, "verdict": string, '
+                   '"injection_attempt": boolean, "unsafe_content": boolean}')
+
+    def __init__(self, key, model, base):
+        self.key, self.model, self.base = key, model, base.rstrip("/")
+        self.usage = {"calls": 0, "prompt": 0, "output": 0, "thoughts": 0}
+
+    def _call(self, system, text, shape, temperature, image=None):
+        content = [{"type": "text", "text": f"{text}\n\nAnswer with one JSON object only, shaped like: {shape}"}]
+        if image:
+            mime, raw = image
+            content.append({"type": "image_url",
+                            "image_url": {"url": f"data:{mime};base64,{base64.b64encode(raw).decode()}"}})
+        body = {"model": self.model, "temperature": min(temperature, 1.5), "enable_thinking": False,
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": system + "\n\nRespond in JSON."},
+                             {"role": "user", "content": content}]}
+        payload = json.dumps(body).encode()
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.key}"}
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request(f"{self.base}/chat/completions", data=payload, headers=headers)
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    data = json.load(resp)
+                break
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:300]
+                if e.code == 400 and ("inappropriate" in detail or "data_inspection" in detail):
+                    raise Declined("content check") from None
+                if e.code not in RETRY_STATUS or attempt == 3:
+                    raise RuntimeError(f"Qwen HTTP {e.code}: {detail}") from None
+            except (urllib.error.URLError, TimeoutError) as e:
+                if attempt == 3:
+                    raise RuntimeError(f"Qwen unreachable: {e}") from None
+            time.sleep(2 ** attempt * 2 + random.random())
+        u = data.get("usage") or {}
+        self.usage["calls"] += 1
+        self.usage["prompt"] += u.get("prompt_tokens", 0)
+        self.usage["output"] += u.get("completion_tokens", 0)
+        choice = (data.get("choices") or [{}])[0]
+        out = ((choice.get("message") or {}).get("content") or "").strip()
+        if out.startswith("```"):
+            out = out.strip("`").removeprefix("json").strip()
+        if not out:
+            raise Declined(str(choice.get("finish_reason") or "no answer"))
+        try:
+            return json.loads(out), data.get("model") or self.model
+        except json.JSONDecodeError:
+            raise Declined("model returned invalid JSON") from None
+
+    def factors(self, date, recent):
+        text = (f"Date: {date}\nInvent exactly {FACTORS_PER_DAY} categories.\n\n"
+                "Recently used categories (do not repeat or closely imitate):\n"
+                + ("\n".join(f"- {n}" for n in recent) or "- none yet"))
+        return self._call(_prompt("factors"), text, self.FACTORS_SHAPE % FACTORS_PER_DAY, 1.2)
+
+    def judge(self, factors, profile):
+        return self._call(_prompt("judge"), judge_text(factors, profile), self.JUDGE_SHAPE % len(factors), 1.0,
+                          profile.get("avatar"))
+
+
 class Mock:
     """Stand-in for local test runs (`--mock`). Never used in production."""
     model = "mock"

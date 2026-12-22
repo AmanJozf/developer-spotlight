@@ -72,6 +72,10 @@ Results live on the `data` branch, so the main branch stays small.
    **Read and write**.
 5. Run the **judge** workflow once from the Actions tab.
 
+Optional: use Qwen (Alibaba Cloud Model Studio) instead of Gemini by adding the secret `DASHSCOPE_API_KEY` and the
+variables `QWEN_BASE_URL` (the OpenAI-compatible URL of your region, ending in `/compatible-mode/v1`) and
+optionally `QWEN_MODEL` (default `qwen3.7-flash`). Remove `QWEN_BASE_URL` to go back to Gemini.
+
 Optional repository variables: `GEMINI_MODEL`, `MAX_EVALS_PER_DAY` (default
 2000), `MAX_EVALS_PER_RUN` (default 500), `MAX_README_DEVS` (default 1000),
 `SITE_URL` (for a custom domain).

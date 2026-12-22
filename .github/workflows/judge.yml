@@ -185,6 +185,10 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          # Optional: when both of these are set, Qwen is used instead of Gemini.
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          QWEN_BASE_URL: ${{ vars.QWEN_BASE_URL }}
+          QWEN_MODEL: ${{ vars.QWEN_MODEL }}
           MAX_EVALS_PER_DAY: ${{ vars.MAX_EVALS_PER_DAY }}
           MAX_EVALS_PER_RUN: ${{ vars.MAX_EVALS_PER_RUN }}
           MAX_README_DEVS: ${{ vars.MAX_README_DEVS }}

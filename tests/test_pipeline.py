@@ -174,6 +174,35 @@ class PipelineTest(unittest.TestCase):
         self.run_at(self.now + timedelta(days=2))
         self.assertEqual(pipeline.read_json(self.data / "index.json", {})["alice"]["j"], before)
 
+    def test_qwen_client_sends_lean_json_request_with_image_and_parses_answer(self):
+        import io, json as _json
+        from unittest import mock
+        from judge import ai as aimod
+        seen = {}
+
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake(req, timeout=0):
+            seen["url"], seen["body"] = req.full_url, _json.loads(req.data)
+            out = {"choices": [{"message": {"content": "```json\n" + _json.dumps(
+                {"scores": [{"score": 50, "reason": "r"}], "title": "T", "emoji": "x", "verdict": "v",
+                 "injection_attempt": False, "unsafe_content": False}) + "\n```"}}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 20}, "model": "qwen3.7-flash"}
+            return Resp(_json.dumps(out).encode())
+
+        q = aimod.Qwen("k", "qwen3.7-flash", "https://example.test/v1/")
+        with mock.patch("urllib.request.urlopen", fake):
+            res, model = q.judge([{"name": "A", "emoji": "x", "question": "q", "source": "readme"}],
+                                 {"login": "bob", "avatar": ("image/png", b"\x89PNG")})
+        self.assertEqual(res["title"], "T")
+        self.assertEqual(seen["url"], "https://example.test/v1/chat/completions")
+        self.assertIs(seen["body"]["enable_thinking"], False)
+        self.assertEqual(seen["body"]["response_format"], {"type": "json_object"})
+        self.assertTrue(any(c["type"] == "image_url" for c in seen["body"]["messages"][1]["content"]))
+        self.assertEqual((q.usage["calls"], q.usage["prompt"], q.usage["output"]), (1, 100, 20))
+
     def test_page_scripts_are_valid_javascript(self):
         import shutil, subprocess
         node = shutil.which("node")
