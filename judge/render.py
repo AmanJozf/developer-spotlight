@@ -231,7 +231,7 @@ def build_readme(data, today):
 
 ### {TAGLINE}
 
-New categories every day, invented by the AI. <sub>A free, open-source <b>GitHub profile README</b> gallery, leaderboard and <b>badge</b> generator.</sub>
+A free, open-source **GitHub profile README** gallery, leaderboard and badge generator, with new categories invented by the AI every day.
 
 [**➕ Join in 60 seconds**]({join}) · [**Today's verdicts**]({SITE}/) · [**Every past day**]({SITE}/days/) · [**Hall of Fame**]({SITE}/hall/)
 
