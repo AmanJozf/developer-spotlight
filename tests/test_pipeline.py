@@ -277,7 +277,7 @@ class PipelineTest(unittest.TestCase):
 
     def test_founding_numbers_count_everyone_by_join_time(self):
         from judge import growth
-        index = {"late": {"j": "2026-12-22T00:00:00+00:00"}, "seed": {"j": "2026-12-21T19:00:00-05:00", "seed": True},
+        index = {"late": {"j": "2026-12-22T00:00:00+00:00"}, "seed": {"j": "2026-12-21T18:00:00-05:00", "seed": True},
                  "early": {"j": "2026-12-21T10:00:00+00:00"}}
         self.assertEqual(growth.founding_numbers(index), {"early": 1, "seed": 2, "late": 3})  # invited members count too
         self.assertEqual(growth.founding_bar(500, 10), "▰▰▰▰▰▱▱▱▱▱")
