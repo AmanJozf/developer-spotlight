@@ -24,6 +24,7 @@ h1,h2,h3,h4{margin:1.2em 0 .6em}table{border-collapse:collapse;display:block;ove
 td,th{border:1px solid #3d444d;padding:6px 13px}pre{background:#151b23;padding:14px;overflow:auto;border-radius:6px}
 code{background:#656c7633;padding:.15em .35em;border-radius:6px;font-size:90%}pre code{background:none;padding:0}
 blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #3d444d}hr{border:0;border-top:1px solid #3d444d}
+img[src$="#gh-light-mode-only"],a:has(>img[src$="#gh-light-mode-only"]),source[media*="light"]{display:none!important}
 img,video,svg,iframe{height:auto}pre,code{max-width:100%}*{box-sizing:border-box}
 @media(max-width:700px){body{padding:16px 14px 28px;font-size:14px}h1{font-size:1.6em}h2{font-size:1.3em}
 table,td,th{max-width:100%}td,th{padding:4px 8px}[width]{max-width:100%}}
@@ -32,7 +33,9 @@ table,td,th{max-width:100%}td,th{padding:4px 8px}[width]{max-width:100%}}
 
 def restyle(page):
     """Put the current stylesheet into a page rendered earlier, so style fixes need no re-render."""
-    return re.sub(r"<style>.*?</style>", lambda m: f"<style>{CSS}</style>", page, count=1, flags=re.S)
+    page = re.sub(r"<style>.*?</style>", lambda m: f"<style>{CSS}</style>", page, count=1, flags=re.S)
+    # With a <base> in place "#section" would leave the page; in-page jumps are not worth that.
+    return re.sub(r'(<a\b[^>]*?)\bhref="#[^"]*"', r"\1", page)
 
 
 def live_path(data, login):
