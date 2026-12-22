@@ -12,6 +12,8 @@
 
 `275` developers · `336` verdicts · `2` days
 
+🏅 **Founding Developers** `▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱` **275 / 1000**: the first 1000 developers keep a permanent badge
+
 [![Stars](https://img.shields.io/github/stars/OpenSourceAds/developer-spotlight?style=flat&color=7c3aed)](https://github.com/OpenSourceAds/developer-spotlight/stargazers)
 [![Forks](https://img.shields.io/github/forks/OpenSourceAds/developer-spotlight?style=flat&color=7c3aed)](https://github.com/OpenSourceAds/developer-spotlight/forks)
 [![Last verdict](https://img.shields.io/github/last-commit/OpenSourceAds/developer-spotlight/data?label=last%20verdict&color=ec4899)](https://github.com/OpenSourceAds/developer-spotlight/commits/data)
