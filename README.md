@@ -4,7 +4,7 @@
 
 ### AI judges your GitHub profile on things nobody thought were worth judging.
 
-New categories every day, invented by the AI. <sub>A free, open-source <b>GitHub profile README</b> gallery, leaderboard and <b>badge</b> generator.</sub>
+A free, open-source **GitHub profile README** gallery, leaderboard and badge generator, with new categories invented by the AI every day.
 
 [**➕ Join in 60 seconds**](https://github.com/OpenSourceAds/developer-spotlight/new/main/profiles?filename=YOUR-USERNAME.json&value=%7B%22v%22%3A%201%7D) · [**Today's verdicts**](https://opensourceads.github.io/developer-spotlight/) · [**Every past day**](https://opensourceads.github.io/developer-spotlight/days/) · [**Hall of Fame**](https://opensourceads.github.io/developer-spotlight/hall/)
 
