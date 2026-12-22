@@ -9,6 +9,7 @@ Scores from different days use different categories and are never compared.
 Every string from a profile or from the model is escaped on the way out.
 """
 import html
+import re
 from datetime import datetime, timezone
 import json
 import shutil
@@ -32,9 +33,8 @@ def esc(text):
 def mdesc(text):
     """Escape for Markdown files: HTML-escape, then defuse Markdown syntax."""
     out = esc(text)
-    for ch in "\\*_[]`|~#":
-        out = out.replace(ch, f"&#{ord(ch)};")
-    return out
+    # Defuse Markdown syntax, but leave the HTML entities esc() just made (&#x27; ...) alone.
+    return re.sub(r"&#?\w+;|[\\*_\[\]`|~#]", lambda m: m.group(0) if len(m.group(0)) > 1 else f"&#{ord(m.group(0))};", out)
 
 
 def avatar(login, size):
@@ -161,17 +161,29 @@ def recent_joins(index, count, exclude=()):
     return sorted(ok, key=lambda l: (when(l), l), reverse=True)[:count]
 
 
+BAR = {"gold": ("#fcd34d", "#f59e0b"), "purple": ("#7c3aed", "#ec4899"), "teal": ("#06b6d4", "#22c55e")}
+
+
+def bar_svg(c1, c2):
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="6" viewBox="0 0 300 6" preserveAspectRatio="none">'
+            f'<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/>'
+            '</linearGradient></defs><rect width="300" height="6" rx="3" fill="url(#g)"/></svg>')
+
+
 def cards_table(items, cols):
-    """Rows of header / verdict / screenshot, so the parts of a card never blur together."""
+    """One table cell per card (header, verdict, screenshot stacked), so the only lines are the ones between
+    cards. GitHub cannot style borders, so a coloured bar at the top and bottom of a card marks its tone."""
     out = ["<table>"]
     for i in range(0, len(items), cols):
         group = items[i:i + cols]
         width = f' width="{100 // cols}%" valign="top"'
-        for key in ("head", "text", "shot"):
-            if key == "shot" and not any(it["shot"] for it in group):
-                continue
-            cells = "".join(f"<td{width}>{it[key]}</td>" for it in group) + "<td></td>" * (cols - len(group))
-            out.append(f"<tr>{cells}</tr>")
+        cells = []
+        for it in group:
+            bar = f'<img src="{SITE}/bar/{it["tone"]}.svg" width="100%" height="6" alt="">' if it.get("tone") else ""
+            parts = [bar, it["head"], it["text"], it["shot"], bar]
+            cells.append(f"<td{width}>" + "<br>".join(x for x in parts if x) + "</td>")
+        cells += ["<td></td>"] * (cols - len(group))
+        out.append("<tr>" + "".join(cells) + "</tr>")
     out.append("</table>")
     return "\n".join(out)
 
@@ -198,7 +210,7 @@ def build_readme(data, today):
         used.add(login)
         return f'<img src="{SITE}/avatar/{login}.svg" width="{size}" height="{size}" alt="">'
 
-    def profile_card(login, rec, with_rank=True):
+    def profile_card(login, rec, with_rank=True, tone=None):
         l = esc(login)
         rk = ranks.get(login)
         shot = shot_url(shots, login)
@@ -216,7 +228,7 @@ def build_readme(data, today):
             pic = "<sub>No profile README yet. Add one and the screenshot appears here.</sub>"
         else:
             pic = ""
-        return {"head": head, "text": text, "shot": pic}
+        return {"head": head, "text": text, "shot": pic, "tone": tone}
 
     out = [f"""<div align="center">
 
@@ -240,12 +252,12 @@ def build_readme(data, today):
 ## 🆕 Just joined
 """]
     joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(shown, SHOWN)})
-    items = [profile_card(l, (last.get(l) or (None,))[0]) for l in joined]
+    items = [profile_card(l, (last.get(l) or (None,))[0], tone="teal") for l in joined]
     if True:
         items.insert(0, {
             "head": f'<a href="{join}"><b>👋 Your profile could be here</b></a>',
             "text": "<sub><i>Add a tiny file, get an AI verdict, a README screenshot and a badge. It takes about a minute.</i></sub>",
-            "shot": f'<a href="{join}"><b>➕ Join now</b></a>'})
+            "shot": f'<a href="{join}"><b>➕ Join now</b></a>', "tone": "teal"})
     out.append(cards_table(items, 3))
     out.append(f"""
 **Join in 60 seconds, no git needed, works from your phone:**
@@ -273,7 +285,7 @@ Already joined? Open your file again, change `{{"v": 1}}` to `{{"v": 2}}` and pr
     if ranked:
         out.append(f"The {SHOWN} best overall scores among {len(ranks)} developers judged on {latest}. "
                    f"Ranks only compare within one day, because every day has new categories. [Full day]({SITE}/days/{latest}.html)\n")
-        out.append(cards_table([profile_card(r["login"], r) for r in ranked[:SHOWN]], 3))
+        out.append(cards_table([profile_card(r["login"], r, tone="gold" if i < 3 else "purple") for i, r in enumerate(ranked[:SHOWN])], 3))
     else:
         out.append("Nobody has been judged yet. Be the first.")
 
@@ -291,7 +303,7 @@ Already joined? Open your file again, change `{{"v": 1}}` to `{{"v": 2}}` and pr
 
     if len(ranked) > SHOWN:
         out.append(f"\n<details>\n<summary><b>Ranks {SHOWN + 1} to {len(ranked)}</b> (click to open)</summary>\n")
-        out.append(cards_table([profile_card(r["login"], r) for r in ranked[SHOWN:]], 3))
+        out.append(cards_table([profile_card(r["login"], r, tone="purple") for r in ranked[SHOWN:]], 3))
         out.append("\n</details>")
 
     pool = eligible(shown)[TOP:TOP + DIRECTORY_SIZE]
@@ -860,6 +872,9 @@ def site(data, out, today):
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f.name).write_text(json.dumps(u, ensure_ascii=False), encoding="utf-8")
 
+    (out / "bar").mkdir(parents=True, exist_ok=True)
+    for name, (c1, c2) in BAR.items():
+        (out / "bar" / f"{name}.svg").write_text(bar_svg(c1, c2), encoding="utf-8")
     (out / "examples").mkdir(parents=True, exist_ok=True)
     for name, svg in sample_svgs().items():
         (out / "examples" / f"{name}.svg").write_text(svg, encoding="utf-8")
