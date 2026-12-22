@@ -239,6 +239,8 @@ def build_readme(data, today):
 
 `{len(index)}` developers · `{verdicts}` verdicts · `{len(days)}` days
 
+🏅 **Founding Developers** `{growth.founding_bar(len(index))}` **{min(len(index), growth.FOUNDING_CAP)} / {growth.FOUNDING_CAP}**: the first {growth.FOUNDING_CAP} developers keep a permanent badge
+
 [![Stars](https://img.shields.io/github/stars/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/stargazers)
 [![Forks](https://img.shields.io/github/forks/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/forks)
 [![Last verdict](https://img.shields.io/github/last-commit/{REPO}/data?label=last%20verdict&color=ec4899)]({REPO_URL}/commits/data)
@@ -520,16 +522,16 @@ nav .brand{font-weight:600;font-size:16px;color:var(--text);font-family:ui-sans-
 nav a.l{color:var(--dim);padding:6px 12px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase}nav a.l:hover{color:var(--text);background:var(--panel2);text-decoration:none}
 nav a.cta{background:#16130f;color:#fff;font-weight:600;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;padding:0 22px;height:52px;line-height:52px;margin:0 -24px 0 10px}nav a.cta:hover{text-decoration:none;opacity:.88}
 main{max-width:1120px;margin:0 auto;padding:0 28px 24px;border-left:1px solid var(--line);border-right:1px solid var(--line);background:var(--bg)}
-.hero{text-align:center;padding:0 0 8px}.crumb{display:flex;justify-content:space-between;margin:0 -28px 56px;padding:11px 28px;border-bottom:1px solid var(--line);background:var(--panel2);font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}.crumb b{font-weight:500;color:var(--text)}
+.hero{text-align:center;padding:0 0 8px}.crumb{display:flex;justify-content:space-between;margin:0 -28px 28px;padding:11px 28px;border-bottom:1px solid var(--line);background:var(--panel2);font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}.crumb b{font-weight:500;color:var(--text)}
 .pill{display:inline-block;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);color:var(--dim);border-radius:2px;padding:3px 12px;font-size:12.5px;margin-bottom:18px}
 .hero h1{font-size:clamp(30px,4.6vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em;font-weight:650}
 .grad{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--dim);font-size:16.5px;margin:0 auto 24px;max-width:560px}
+.hero p{color:var(--dim);font-size:16.5px;margin:0 auto 14px;max-width:560px}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn{display:inline-block;background:#16130f;color:#fff;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;font-weight:600;font-size:14.5px;padding:9px 20px;border-radius:0}.btn:hover{text-decoration:none;opacity:.88}
 .btn.ghost{background:transparent;box-shadow:none;border:1px solid var(--line);color:var(--text)}.btn.ghost:hover{background:var(--panel2);opacity:1}
-.stats{font-family:var(--mono);letter-spacing:.06em;display:flex;gap:28px;justify-content:center;margin:30px 0 0;color:var(--dim);font-size:13.5px;flex-wrap:wrap}.stat b{color:var(--text);font-size:15px;font-weight:600;margin-right:5px}
-h2{margin:56px 0 4px;font-size:13px;font-weight:500;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;padding-top:18px;border-top:1px solid var(--line)}.sub{color:var(--dim);margin:0 0 16px;font-size:14px}
+.stats{font-family:var(--mono);letter-spacing:.06em;display:flex;gap:28px;justify-content:center;margin:16px 0 0;color:var(--dim);font-size:13.5px;flex-wrap:wrap}.fbar{color:var(--a);letter-spacing:0}.stat b{color:var(--text);font-size:15px;font-weight:600;margin-right:5px}
+h2{margin:36px 0 4px;font-size:13px;font-weight:500;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;padding-top:18px;border-top:1px solid var(--line)}.sub{color:var(--dim);margin:0 0 16px;font-size:14px}
 .factors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:6px}
 .factor{box-shadow:var(--sh);background:var(--panel);border:1px solid var(--line);border-radius:0;padding:13px 14px}
 .factor i{font-style:normal;font-size:20px}.factor b{display:block;margin:4px 0 2px;font-size:14px;font-weight:600}.factor span{color:var(--dim);font-size:13px;line-height:1.45;display:block}.factor small{display:block;margin-top:8px;font-size:11.5px;color:#a8451b}
@@ -695,6 +697,7 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(best&&best!==latest)meta.append(el('span','Best: '+medal(best.r)+'#'+best.r+' of '+best.n+' on '+best.date));
   if(d.joined)meta.append(el('span','joined '+d.joined.slice(0,10)));
   if(d.active_until)meta.append(el('span',new Date(d.active_until)>new Date()?'judged daily until '+d.active_until.slice(0,10):'not in the daily round'));
+  if(d.founding)meta.append(el('span','🏅 Founding Developer #'+d.founding,'streak'));
   const nj=(d.history||[]).filter(h=>!h.declined).length;
   if(nj&&d.active_until&&new Date(d.active_until)>new Date())meta.append(el('span','Day '+Math.min(nj,__DAYS__)+' of __DAYS__','streak'));
   if(ranked.length>1&&ranked[0].r&&ranked[1].r){const dl=ranked[1].r-ranked[0].r;if(dl)meta.append(el('span',(dl>0?'▲ up ':'▼ down ')+Math.abs(dl)+' places since '+ranked[1].date,'streak'))}
@@ -718,6 +721,7 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   const dated=(d.history||[]).filter(h=>!h.declined&&h.r&&h.r<=99).sort((x,y)=>x.r-y.r||(x.date<y.date?1:-1)).slice(0,3);
   for(const h of dated){const fb=SITE+'/badge/'+h.date+'/'+u+'.svg';
     box.append(snippet('Badge of '+h.date+' (#'+h.r+' of '+h.n+') · Markdown','Frozen: it always shows the rank you had on '+h.date+', even after later rounds. Good for bragging about one specific day.','[![Developer Spotlight '+h.date+']('+fb+')]('+SITE+'/days/'+h.date+'.html)',fb))}
+  if(d.founding){const fb=SITE+'/founding/'+u+'.svg';box.append(snippet('Founding Developer badge · Markdown','Gold and permanent: you were one of the first 1,000 developers. It never changes.','[![Founding Developer]('+fb+')]('+link+')',fb))}
   live.forEach(x=>box.append(x));
   bs.append(box);wrap.append(bs);
 
@@ -751,6 +755,7 @@ def site(data, out, today):
     ranks = ranks_for(days)
     wmap = winner_map(days, factors)
     wlog = win_log(days, factors)
+    founding = growth.founding_numbers(index)
     shutil.rmtree(out, ignore_errors=True)
     for sub in ("days", "u", "badge", "card", "api"):
         (out / sub).mkdir(parents=True, exist_ok=True)
@@ -787,7 +792,9 @@ def site(data, out, today):
         + growth.STRIP_HTML +
         f'<div class="btns"><a class="btn" href="{join}">Get judged</a><a class="btn ghost" href="#everyone">Browse developers</a></div>'
         f'<div class="stats"><div class="stat"><b>{len(index)}</b>developers</div>'
-        f'<div class="stat"><b>{verdicts}</b>verdicts</div><div class="stat"><b>{len(days)}</b>days</div></div></div>',
+        f'<div class="stat"><b>{verdicts}</b>verdicts</div><div class="stat"><b>{len(days)}</b>days</div>'
+        f'<div class="stat"><b>{min(len(index), growth.FOUNDING_CAP)} / {growth.FOUNDING_CAP}</b>founding spots <span class="fbar">{growth.founding_bar(len(index))}</span></div></div>'
+        f'<p class="micro">🏅 The first {growth.FOUNDING_CAP} developers get a permanent <b>Founding Developer</b> badge.</p></div>',
     ]
     joined = recent_joins(index, 5, exclude={r["login"] for r in top_n(recs, SHOWN)})
     cards = [shot_card(l, (last_v.get(l) or (None,))[0], shot_url(shots, l), ranks.get(last_v.get(l, (0, ""))[1], {}).get(l)) for l in joined]
@@ -876,6 +883,8 @@ def site(data, out, today):
             if not u or u.get("login") not in index:
                 continue
             u["joined"] = index[u["login"]].get("j")
+            if u["login"] in founding:
+                u["founding"] = founding[u["login"]]
             u["shot"] = shot_full_url(shots, u["login"])
             if u["login"] in wmap:
                 u["wins"] = wmap[u["login"]]
@@ -901,7 +910,7 @@ def site(data, out, today):
     # Growth: live stats, share pages and images, join page, Hall of Fame.
     all_wins = winners(recs, fac)
     (out / "api" / "stats.json").write_text(json.dumps(growth.stats(index, recs, fac, all_wins, latest), ensure_ascii=False), encoding="utf-8")
-    for sub in ("s", "share", "join", "hall"):
+    for sub in ("s", "share", "join", "hall", "founding"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     for login, (rec, _d) in last_v.items():
         if login in index and not rec.get("declined"):
@@ -911,6 +920,8 @@ def site(data, out, today):
                 shutil.copyfile(png, out / "share" / login[:2] / f"{login}.png")
             (out / "s" / login[:2]).mkdir(parents=True, exist_ok=True)
             (out / "s" / login[:2] / f"{login}.html").write_text(growth.share_page(login, rec, png.exists()), encoding="utf-8")
+    for login, n in founding.items():
+        (out / "founding" / f"{login}.svg").write_text(growth.founding_badge_svg(n), encoding="utf-8")
     sample = (top_n(recs, 3) or [None])[0]
     (out / "join" / "index.html").write_text(page("Get judged · Developer Spotlight", growth.join_body(sample), "../",
                                                   growth.JOIN_JS.replace("__JOIN__", growth.JOIN_BASE)), encoding="utf-8")

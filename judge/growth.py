@@ -20,6 +20,35 @@ def join_url(login="YOUR-USERNAME"):
     return f"{JOIN_BASE}{login}.json&value=%7B%22v%22%3A%201%7D"
 
 
+# ------------------------------------------------------------------ founding developers
+
+FOUNDING_CAP = 1000   # the first 1,000 members, invited ones included, by the time their file first landed
+
+
+def founding_numbers(index):
+    far = datetime.max.replace(tzinfo=timezone.utc)
+    order = sorted(index, key=lambda l: (utc(index[l].get("j")) or far, l))
+    return {l: i for i, l in enumerate(order[:FOUNDING_CAP], 1)}
+
+
+def founding_bar(count, width=20):
+    filled = round(width * min(count, FOUNDING_CAP) / FOUNDING_CAP)
+    return "▰" * filled + "▱" * (width - filled)
+
+
+def founding_badge_svg(n):
+    right = f"🏅 Founding Developer #{n}"
+    left = "Developer Spotlight"
+    lw, rw = len(left) * 7 + 38, len(right) * 7 + 12
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{lw + rw}" height="24" role="img" aria-label="{esc(left)}: {esc(right)}">'
+            '<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>'
+            f'<rect width="{lw + rw}" height="24" rx="6" fill="#241a05"/>'
+            f'<rect x="{lw}" width="{rw}" height="24" rx="6" fill="url(#g)"/><rect x="{lw}" width="8" height="24" fill="url(#g)"/>'
+            '<g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">'
+            f'<text x="{lw / 2}" y="16" fill="#fde68a">🔦 {esc(left)}</text>'
+            f'<text x="{lw + rw / 2}" y="16" font-weight="bold" fill="#2b1c00">{esc(right)}</text></g></svg>')
+
+
 # ------------------------------------------------------------------ live stats
 
 def utc(text):
@@ -40,6 +69,7 @@ def stats(index, recs, fac, wins, today, now=None):
         "joined_today": sum(1 for t in joins if t >= day_start),
         "last_join": joins[-1].isoformat() if joins else None,
         "judged_today": len(recs),
+        "founding": min(len(index), FOUNDING_CAP), "founding_cap": FOUNDING_CAP,
         "next_reset": (day_start + timedelta(days=1)).isoformat(),
         "top": {"login": top[0]["login"], "score": top[0]["overall"], "title": top[0]["title"], "emoji": top[0]["emoji"]} if top else None,
         "categories": [{"name": f["name"], "emoji": f["emoji"], "login": r["login"], "score": sc["s"]} for f, r, sc in wins],
