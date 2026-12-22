@@ -849,6 +849,7 @@ def site(data, out, today):
         page("Developer Spotlight", '<div id="user">Loading…</div>', "../", USER_JS.replace("__SITE__", json.dumps(SITE))),
         encoding="utf-8")
     users = data / "users"
+    liveidx = read_json(data / "render" / "index.json", {})
     if users.exists():
         for f in users.glob("*/*.json"):
             u = read_json(f, None)
@@ -860,7 +861,7 @@ def site(data, out, today):
                 u["wins"] = wmap[u["login"]]
                 u["winlog"] = wlog.get(u["login"], [])
             u["history"] = [apply_readme_rule(h) for h in u.get("history", [])]
-            if (out / "readme" / u["login"][:2] / f"{u['login']}.html").exists():
+            if u["login"] in liveidx:
                 u["live"] = True
                 u["animated"] = bool((liveidx.get(u["login"]) or {}).get("a"))
             for h in u.get("history", []):
@@ -871,7 +872,6 @@ def site(data, out, today):
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f.name).write_text(json.dumps(u, ensure_ascii=False), encoding="utf-8")
 
-    liveidx = read_json(data / "render" / "index.json", {})
     for login in index:
         src = data / "render" / login[:2] / f"{login}.html"
         if login in liveidx and src.exists():

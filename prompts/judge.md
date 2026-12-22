@@ -76,3 +76,6 @@ Set `unsafe_content` to true if the README or avatar contains sexual, hateful,
 violent, harassing or otherwise offensive material that should not be shown on a
 public front page. Still judge it normally, but keep the verdict clean.
 Otherwise set it to false.
+
+- A category about a field the profile leaves empty (no location, no bio, no company, no website) gets a score
+  of 0–10, however funny the emptiness is. Joking about the blank is fine; rewarding it is not.

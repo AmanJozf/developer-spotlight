@@ -209,6 +209,29 @@ def apply_readme_rule(rec):
     return {**rec, "scores": scores, "overall": min(rec.get("overall", overall), overall)}
 
 
+BLANK_WORDS = {"location": ("location", "where", "city", "country", "timezone", "address", "map"),
+               "bio": ("bio", "tagline"),
+               "company": ("company", "employer", "workplace"),
+               "website": ("website", "homepage", "blog", "domain"),
+               "status": ("status",)}
+
+
+def blank_fields(profile):
+    return [k for k in BLANK_WORDS if not str(profile.get(k) or "").strip()]
+
+
+def cap_blank(rec, factors, blanks):
+    """A category about a field the profile left empty (no location, no bio...) cannot score above the cap."""
+    if not blanks or not rec.get("scores"):
+        return rec
+    scores = []
+    for sc, f in zip(rec["scores"], factors):
+        text = f"{f.get('name', '')} {f.get('question', '')}".lower()
+        hit = f.get("source") == "details" and any(w in text for k in blanks for w in BLANK_WORDS[k])
+        scores.append(dict(sc, s=min(sc["s"], NO_README_CATEGORY_CAP)) if hit else sc)
+    return {**rec, "scores": scores, "overall": round(sum(sc["s"] for sc in scores) / len(scores), 1)}
+
+
 def valid_verdict(raw, factors):
     scores = raw.get("scores") if isinstance(raw, dict) else None
     if not isinstance(scores, list) or len(scores) != len(factors):
@@ -237,7 +260,8 @@ def judge_one(ai, factors, profile, mock):
             "avatar_sha": hashlib.sha256(profile["avatar"][1]).hexdigest()[:16] if profile["avatar"] else None}
     try:
         raw, model = ai.judge(factors, profile)
-        return apply_readme_rule({**base, **valid_verdict(raw, factors), "model": model})
+        rec = cap_blank({**base, **valid_verdict(raw, factors), "model": model}, factors, blank_fields(profile))
+        return apply_readme_rule(rec)
     except (Declined, ValueError, KeyError, TypeError) as e:
         return {**base, "declined": clean(str(e), 80)}
     except RuntimeError as e:  # network or quota: leave for the next run
