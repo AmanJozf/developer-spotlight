@@ -48,10 +48,12 @@ def main():
             targets.setdefault(l, False)
         shots.capture(args.data, {l: (last[l][0].get("readme_sha"), full) for l, full in targets.items() if l in last}, limit=30)
     text, used = render.build_readme(args.data, date)
-    (ROOT / "README.md").write_text(text, encoding="utf-8", newline="\n")
+    # A mock run must never overwrite the real README (it would be committed by accident).
+    target = Path(args.data) / "README.mock.md" if args.mock else ROOT / "README.md"
+    target.write_text(text, encoding="utf-8", newline="\n")
     render.site(args.data, args.site, date)
     avatars.write(Path(args.site) / "avatar", used, ROOT / ".avatar-cache", offline=args.mock)
-    print(f"README.md and {Path(args.site).name}/ written")
+    print(f"{target.name} and {Path(args.site).name}/ written")
 
 
 if __name__ == "__main__":
