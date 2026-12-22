@@ -52,6 +52,8 @@ def main():
         except Exception as e:  # a failed notification must never block judging
             print(f"notification failed: {e}")
         try:
+            if os.environ.get("FEED_ENABLED") != "true":  # paused: set the repo variable FEED_ENABLED=true to resume
+                raise RuntimeError("paused (FEED_ENABLED is not true)")
             feed.sync(args.data, pipeline.read_json(Path(args.data) / "index.json", {}), date, token)
         except Exception as e:  # the feed is a bonus, never a reason to stop
             print(f"feed failed: {e}")
