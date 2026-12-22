@@ -690,8 +690,8 @@ else fetch('../api/u/'+u.slice(0,2)+'/'+u+'.json').then(r=>{if(!r.ok)throw 0;ret
   if(latest)live.push(snippet('Card · Markdown','A bigger card with the score of every category of the day, not just the total. Fits a README with some room to spare.','[![Developer Spotlight]('+SITE+'/card/'+u+'.svg)]('+link+')',SITE+'/card/'+u+'.svg'));
   if(d.wins){const wn=d.wins.wins.map(w=>(w.e||'')+' '+w.f).join(', ');
     const wb=SITE+'/winner/'+u+'.svg';
-    live.unshift(snippet('Winner badge · Markdown','Gold, and separate from your rank badge. You won '+(d.wins.wins.length>1?d.wins.wins.length+' categories':'a category')+' on '+d.wins.date+': '+wn+'.','[![Developer Spotlight winner]('+wb+')]('+link+')',wb))}
-  for(const w of (d.winlog||[]).slice(0,3)){const fw=SITE+'/winner/'+w.date+'/'+u+'.svg';
+    box.append(snippet('Winner badge · Markdown','Gold, and separate from your rank badge. You won '+(d.wins.wins.length>1?d.wins.wins.length+' categories':'a category')+' on '+d.wins.date+': '+wn+'.','[![Developer Spotlight winner]('+wb+')]('+link+')',wb))}
+  for(const w of (d.winlog||[]).filter(x=>!d.wins||x.date!==d.wins.date).slice(0,3)){const fw=SITE+'/winner/'+w.date+'/'+u+'.svg';
     box.append(snippet('Winner badge of '+w.date+' · Markdown','Frozen gold badge for the '+(w.wins.length>1?w.wins.length+' categories':'category')+' you won on '+w.date+': '+w.wins.map(x=>(x.e||'')+' '+x.f).join(', ')+'.','[![Developer Spotlight winner '+w.date+']('+fw+')]('+SITE+'/days/'+w.date+'.html)',fw))}
   const dated=(d.history||[]).filter(h=>!h.declined&&h.r&&h.r<=99).sort((x,y)=>x.r-y.r||(x.date<y.date?1:-1)).slice(0,3);
   for(const h of dated){const fb=SITE+'/badge/'+h.date+'/'+u+'.svg';
