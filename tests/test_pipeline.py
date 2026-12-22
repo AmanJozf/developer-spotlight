@@ -269,7 +269,8 @@ class PipelineTest(unittest.TestCase):
         poster = lambda token, d, text: sent.append(text)
         n = feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0)
         self.assertEqual(n, len(sent))
-        self.assertTrue(any("Welcome, @alice" in t for t in sent))
+        self.assertTrue(any("Welcome to the arena" in t and "@alice" in t for t in sent))
+        self.assertFalse(any("Welcome, @" in t for t in sent))  # no separate welcome comment
         self.assertTrue(any("Top 1 today" in t and "badge/" in t for t in sent))  # the best verdict gets the badge tip
         self.assertFalse(any("seedy" in t for t in sent))
         self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 0)  # never twice

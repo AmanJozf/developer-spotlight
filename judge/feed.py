@@ -1,5 +1,5 @@
-"""The Developer Arrival Feed: one permanent GitHub Discussion, one short comment when someone joins and
-one when someone is evaluated. Invited (seeded) developers get no comment, because nobody asked them.
+"""The Developer Arrival Feed: one permanent GitHub Discussion, one short comment each time someone is
+evaluated. The first one is a welcome with a real @mention. Invited (seeded) developers get no comment, because nobody asked them.
 
 `feed.json` on the data branch remembers what was posted, so a re-run never posts twice. The first run catches up
 on everyone already there, a few dozen comments per run.
@@ -62,14 +62,7 @@ def post_comment(token, discussion, text):
         {"d": discussion, "b": text})
 
 
-def welcome(login):
-    return (f"### 🎉 Welcome, @{login}!\n\n"
-            f"You're in. The AI judge reads your profile once a day for {ACTIVE_DAYS} days, so your first verdict "
-            f"lands here within minutes.\n\n"
-            f"👉 [Your page]({SITE}/u/?u={login}) · [Today's board]({SITE}/)")
-
-
-def verdict(rec, date, rank=None):
+def verdict(rec, date, rank=None, first=False):
     login = rec["login"]
     best = max(rec.get("scores") or [{"s": 0, "f": "", "e": ""}], key=lambda s: s["s"])
     line = mdesc(rec.get("verdict") or "")
@@ -79,8 +72,11 @@ def verdict(rec, date, rank=None):
     if rank and rank <= 10:
         badge = (f"\n\n**{MEDALS.get(rank, '🏅')} Top {rank} today, well done!** Show it off: paste this into your profile README\n"
                  f"```markdown\n[![Developer Spotlight]({SITE}/badge/{login}.svg)]({SITE}/u/?u={login})\n```")
+    who = f"@{login}" if first else f"[@{login}]({SITE}/u/?u={login})"  # a real mention only on the first verdict
+    hello = (f"🎉 **Welcome to the arena!** Your first verdict is in. You will be judged once a day for {ACTIVE_DAYS} days.\n\n"
+             if first else "")
     return (f"### {mdesc(rec['emoji'])} {mdesc(rec['title'])}\n"
-            f"[@{login}]({SITE}/u/?u={login}) · **{rec['overall']}**/100 · best at {mdesc(best['e'])} "
+            f"{hello}{who} · **{rec['overall']}**/100 · best at {mdesc(best['e'])} "
             f"{mdesc(best['f'])} ({best['s']})\n\n"
             f"> _{line}_\n\n"
             f"[Full verdict]({SITE}/u/?u={login}) · [All of {date}]({SITE}/days/{date}.html)" + badge)
@@ -91,8 +87,8 @@ def sync(data, index, date, token, poster=post_comment, discussion=None, pause=P
     path = Path(data) / "feed.json"
     state = read_json(path, None)
     day = read_day(data, date)
-    keys_now = {f"join:{l}": f"{l}" for l, e in index.items() if not e.get("seed")}
-    keys_now.update({f"eval:{l}:{date}": l for l, r in day.items() if not r.get("declined")})
+    keys_now = {f"eval:{l}:{date}": l for l, r in day.items()
+                if not r.get("declined") and not (index.get(l) or {}).get("seed")}
     done = (state or {}).get("done", {})
     todo = [(k, l) for k, l in keys_now.items() if k not in done]
     def joined(l):
@@ -101,14 +97,15 @@ def sync(data, index, date, token, poster=post_comment, discussion=None, pause=P
             return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
         except ValueError:
             return datetime.max.replace(tzinfo=timezone.utc)
-    todo.sort(key=lambda kl: (joined(kl[1]), not kl[0].startswith("join:")))  # oldest member first, welcome before verdict
+    todo.sort(key=lambda kl: joined(kl[1]))  # oldest member first
     ranks = {r["login"]: i for i, r in enumerate(top_n(list(day.values()), 10), 1)}
     if not todo:
         return 0
     discussion = discussion or find_or_create_discussion(token)
     posted = 0
     for key, login in todo[:PER_RUN]:
-        text = welcome(login) if key.startswith("join:") else verdict(day[login], date, ranks.get(login))
+        first = (index.get(login) or {}).get("n", 0) <= 1
+        text = verdict(day[login], date, ranks.get(login), first)
         poster(token, discussion, text)
         done[key] = 1
         posted += 1
