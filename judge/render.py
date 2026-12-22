@@ -239,7 +239,6 @@ A free, open-source **GitHub profile README** gallery, leaderboard and badge gen
 
 [![Stars](https://img.shields.io/github/stars/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/stargazers)
 [![Forks](https://img.shields.io/github/forks/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/forks)
-[![Last verdict](https://img.shields.io/github/last-commit/{REPO}/data?label=last%20verdict&color=ec4899)]({REPO_URL}/commits/data)
 [![License](https://img.shields.io/github/license/{REPO}?color=555)](LICENSE)
 
 </div>
