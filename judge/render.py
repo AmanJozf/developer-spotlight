@@ -15,6 +15,7 @@ import json
 import shutil
 from pathlib import Path
 
+from . import live
 from . import ACTIVE_DAYS, MAX_README_DEVS, REPO, REPO_URL, SITE
 from .pipeline import apply_readme_rule, read_day, read_json
 
@@ -588,7 +589,7 @@ details.cats[open]{padding-bottom:14px}
 .snip{display:flex;gap:8px;align-items:center;text-align:left}
 .snip code{flex:1;min-width:0;background:#ece9e1;border:1px solid var(--line);border-radius:0;padding:8px 10px;font-size:12px;color:#2d2a24;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#bdb8a8 transparent}
 .copy{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:0;padding:7px 13px;cursor:pointer;font-size:12.5px}.copy:hover{background:#e2dfd5}
-.livebox{display:block;width:100%;height:720px;border:1px solid var(--line);border-radius:12px;background:#0d1117}
+.livebox{display:block;width:100%;height:720px;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#0d1117}
 .shotbox{display:block;border:1px solid var(--line);border-radius:0;overflow:hidden;background:#ebe9e2}.shotbox img{display:block;width:100%}
 .shotnote{color:var(--dim);font-size:13.5px;text-align:center;border:1px dashed var(--line);border-radius:0;padding:22px}
 .hist{list-style:none;margin:0;padding:0}.hist li{border-top:1px solid var(--line)}
@@ -596,7 +597,7 @@ details.cats[open]{padding-bottom:14px}
 .hist summary::-webkit-details-marker{display:none}.hist summary .d{color:var(--dim);font-size:13px}.hist summary .s{font-weight:600;font-variant-numeric:tabular-nums}
 .hist details>div{padding:0 2px 14px}.hist p{color:#3d3a33;font-size:14px;margin:0 0 10px}
 footer{color:var(--dim);font-size:13px;text-align:center;padding:40px 24px;border-top:1px solid var(--line);margin-top:64px}
-@media(max-width:600px){.hero{padding-top:40px}.lbrow{grid-template-columns:28px 32px 1fr auto;gap:9px}.cards{grid-template-columns:1fr}nav a.l{display:none}}
+@media(max-width:600px){.livebox{height:75vh}.hero{padding-top:40px}.lbrow{grid-template-columns:28px 32px 1fr auto;gap:9px}.cards{grid-template-columns:1fr}nav a.l{display:none}}
 """
 
 
@@ -877,7 +878,7 @@ def site(data, out, today):
         if login in liveidx and src.exists():
             dest = out / "readme" / login[:2]
             dest.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dest / f"{login}.html")
+            (dest / f"{login}.html").write_text(live.restyle(src.read_text(encoding="utf-8")), encoding="utf-8")
     (out / "examples").mkdir(parents=True, exist_ok=True)
     for name, svg in sample_svgs().items():
         (out / "examples" / f"{name}.svg").write_text(svg, encoding="utf-8")
