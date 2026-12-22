@@ -1,0 +1,11 @@
+name: Developer Spotlight
+description: Add your GitHub profile to OpenSourceAds/developer-spotlight.
+author: OpenSourceAds
+branding:
+  icon: award
+  color: purple
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo "Developer Spotlight"
