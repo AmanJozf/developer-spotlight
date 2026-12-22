@@ -260,6 +260,23 @@ class PipelineTest(unittest.TestCase):
         user = json.loads((self.site / "api" / "u" / winner[:2] / f"{winner}.json").read_text(encoding="utf-8"))
         self.assertTrue(user["wins"]["wins"])
 
+    def test_feed_posts_once_and_skips_invited_members(self):
+        from judge import feed
+        self.run_at(self.now)
+        index = json.loads((self.data / "index.json").read_text(encoding="utf-8"))
+        index["seedy"] = {"v": 1, "seed": True}
+        sent = []
+        poster = lambda token, d, text: sent.append(text)
+        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 0)  # first run: baseline only
+        self.assertEqual(sent, [])
+        index["newbie"] = {"v": 1}
+        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 1)
+        self.assertIn("Welcome, @newbie", sent[0])
+        self.assertEqual(feed.sync(self.data, index, "2026-12-21", "t", poster, "D", pause=0), 0)  # never twice
+        self.assertFalse(any("seedy" in t for t in sent))
+        rec = self.day("2026-12-21")["alice"]
+        self.assertIn("alice", feed.verdict(rec, "2026-12-21"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import MODEL, ROOT
-from . import avatars, notify, pipeline, render, shots
+from . import avatars, feed, notify, pipeline, render, shots
 from . import live
 from .ai import Gemini, Mock, Qwen
 from .github import fetch_profiles, mock_profiles
@@ -51,6 +51,10 @@ def main():
             notify.notify_yesterday(args.data, token)
         except Exception as e:  # a failed notification must never block judging
             print(f"notification failed: {e}")
+        try:
+            feed.sync(args.data, pipeline.read_json(Path(args.data) / "index.json", {}), date, token)
+        except Exception as e:  # the feed is a bonus, never a reason to stop
+            print(f"feed failed: {e}")
         index, days, _ = render.load(args.data)
         active = pipeline.read_json(Path(args.data) / "active.json", {})
         last = render.latest_verdicts(days)
