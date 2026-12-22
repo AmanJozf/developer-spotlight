@@ -19,6 +19,8 @@ from . import live
 from . import ACTIVE_DAYS, MAX_README_DEVS, REPO, REPO_URL, SITE
 from .pipeline import apply_readme_rule, read_day, read_json
 
+DESCRIPTION = ("Free, open-source gallery and daily leaderboard of GitHub profile READMEs. An AI judges every profile on new "
+               "categories each day, with README screenshots, badges and examples. Add yours with one pull request.")
 TAGLINE = "AI judges your GitHub profile on things nobody thought were worth judging."
 MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 SOURCES = {"image": "🖼 profile image", "details": "👤 profile details", "readme": "📄 README"}
@@ -230,6 +232,8 @@ def build_readme(data, today):
 ### {TAGLINE}
 
 **New categories every day, invented by the AI. Every developer deserves to be discovered.**
+
+<sub>A free, open-source gallery, daily leaderboard and badge generator for <b>GitHub profile READMEs</b>. Get an AI-written verdict, a README screenshot and a <b>GitHub profile badge</b>, and browse hundreds of <b>profile README examples</b> for inspiration.</sub>
 
 [**➕ Join in 60 seconds**]({join}) · [**Today's verdicts**]({SITE}/) · [**Every past day**]({SITE}/days/)
 
@@ -605,8 +609,13 @@ def page(title, body, base, script=""):
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>{esc(title)}</title><meta name="description" content="{esc(TAGLINE)}">'
-        f'<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(TAGLINE)}">'
+        f'<title>{esc(title)}</title><meta name="description" content="{esc(DESCRIPTION)}">'
+        f'<meta name="keywords" content="GitHub profile README, profile README examples, GitHub profile badge, awesome profile README, developer leaderboard, AI judge">'
+        f'<meta name="theme-color" content="#f2f1ed">'
+        f'<meta property="og:type" content="website"><meta property="og:site_name" content="Developer Spotlight">'
+        f'<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(DESCRIPTION)}">'
+        f'<meta property="og:image" content="{SITE}/og.png"><meta name="twitter:card" content="summary_large_image">'
+        f'<meta name="twitter:title" content="{esc(title)}"><meta name="twitter:image" content="{SITE}/og.png">'
         f'<style>{CSS}</style></head><body>'
         f'<nav><a class="brand" href="{base}./">Developer Spotlight</a>'
         f'<a class="l" href="{base}./">Today</a><a class="l" href="{base}days/">Every day</a>'
@@ -879,6 +888,14 @@ def site(data, out, today):
             dest = out / "readme" / login[:2]
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f"{login}.html").write_text(live.restyle(src.read_text(encoding="utf-8")), encoding="utf-8")
+    og = Path(__file__).resolve().parent.parent / "assets" / "social-preview.png"
+    if og.exists():
+        shutil.copyfile(og, out / "og.png")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    urls = [f"{SITE}/", f"{SITE}/days/"] + [f"{SITE}/days/{d}.html" for d in sorted(days)]
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
     (out / "examples").mkdir(parents=True, exist_ok=True)
     for name, svg in sample_svgs().items():
         (out / "examples" / f"{name}.svg").write_text(svg, encoding="utf-8")
