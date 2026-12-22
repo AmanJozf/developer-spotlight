@@ -797,7 +797,7 @@ def site(data, out, today):
                                   f'<img class="wbadge" src="winner/{esc(r["login"])}.svg" alt="winner badge" loading="lazy"></div>'
                                   for f, r, sc in wins) + "</div>")
         if len(ranked) > SHOWN:
-            body.append(f'<details class="cats"><summary><span>Ranks {SHOWN + 1} to {len(ranked)}</span><em>show</em></summary>'
+            body.append(f'<details class="cats" open><summary><span>Ranks {SHOWN + 1} to {len(ranked)}</span><em>hide</em></summary>'
                         '<div class="pcards three" style="margin-top:12px">' + "".join(pc(r) for r in ranked[SHOWN:]) + "</div></details>")
     else:
         body.append('<h2>Nobody has been judged yet</h2><p class="sub">Be the first.</p>')
