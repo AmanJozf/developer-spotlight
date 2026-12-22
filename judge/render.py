@@ -231,15 +231,11 @@ def build_readme(data, today):
 
 ### {TAGLINE}
 
-**New categories every day, invented by the AI. Every developer deserves to be discovered.**
+New categories every day, invented by the AI. <sub>A free, open-source <b>GitHub profile README</b> gallery, leaderboard and <b>badge</b> generator.</sub>
 
-<sub>A free, open-source gallery, daily leaderboard and badge generator for <b>GitHub profile READMEs</b>. Get an AI-written verdict, a README screenshot and a <b>GitHub profile badge</b>, and browse hundreds of <b>profile README examples</b> for inspiration.</sub>
+[**➕ Join in 60 seconds**]({join}) · [**Today's verdicts**]({SITE}/) · [**Every past day**]({SITE}/days/) · [**Hall of Fame**]({SITE}/hall/)
 
-[**➕ Join in 60 seconds**]({join}) · [**Today's verdicts**]({SITE}/) · [**Every past day**]({SITE}/days/)
-
-`{len(index)}` developers · `{verdicts}` verdicts · `{len(days)}` days
-
-🏅 **Founding Developers** `{growth.founding_bar(len(index))}` **{min(len(index), growth.FOUNDING_CAP)} / {growth.FOUNDING_CAP}**: the first {growth.FOUNDING_CAP} developers keep a permanent badge
+`{len(index)}` developers · `{verdicts}` verdicts · `{len(days)}` days · 🏅 Founding Developers `{min(len(index), growth.FOUNDING_CAP)} / {growth.FOUNDING_CAP}` {growth.founding_bar(len(index), 10)}
 
 [![Stars](https://img.shields.io/github/stars/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/stargazers)
 [![Forks](https://img.shields.io/github/forks/{REPO}?style=flat&color=7c3aed)]({REPO_URL}/forks)
