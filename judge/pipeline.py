@@ -160,6 +160,23 @@ def valid_factors(raw):
     return clean(raw.get("theme") or "", 60), out
 
 
+BEAUTY = {"name": "README Beauty", "emoji": "🎨", "source": "readme",
+          "question": "How colourful, well designed and polished does the README look: banner, colour theme, layout, visuals?"}
+
+
+def with_beauty(factors):
+    """Every day's first category is the same: how beautiful the README is. It replaces the first README
+    category the AI invented, so the day still has four categories and all three sources."""
+    rest = list(factors)
+    for i, f in enumerate(rest):
+        if f.get("source") == "readme":
+            del rest[i]
+            break
+    else:
+        rest = rest[:-1]
+    return [dict(BEAUTY)] + [f for f in rest if f["name"].lower() != BEAUTY["name"].lower()][:FACTORS_PER_DAY - 1]
+
+
 def ensure_factors(data, ai, date):
     """Today's categories are invented once, saved, then used for everyone."""
     path = Path(data) / "factors" / f"{date}.json"
@@ -175,6 +192,7 @@ def ensure_factors(data, ai, date):
         try:
             raw, model = ai.factors(date, recent)
             theme, factors = valid_factors(raw)
+            factors = with_beauty(factors)
             record = {"date": date, "theme": theme, "factors": factors, "model": model,
                       "prompt_version": PROMPT_VERSION, "source": "generated"}
             break
@@ -187,7 +205,8 @@ def ensure_factors(data, ai, date):
             return None
         pick = earlier[int(hashlib.sha256(date.encode()).hexdigest(), 16) % len(earlier)]
         old = read_json(pick, {})
-        record = {**old, "date": date, "source": f"reused from {old.get('date')}"}
+        record = {**old, "date": date, "source": f"reused from {old.get('date')}",
+                  "factors": with_beauty(old.get("factors", []))}
     write_json(path, record, indent=1)
     return record
 

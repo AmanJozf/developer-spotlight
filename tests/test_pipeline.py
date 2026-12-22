@@ -17,7 +17,8 @@ class EvilAI(Mock):
     def judge(self, factors, profile):
         raw, model = super().judge(factors, profile)
         raw["title"], raw["verdict"] = EVIL, EVIL + "\nsecond line\x00"
-        raw["scores"][0]["score"] = 9999
+        for sc in raw["scores"]:
+            sc["score"] = 9999
         return raw, model
 
 
@@ -99,7 +100,7 @@ class PipelineTest(unittest.TestCase):
     def test_model_output_is_escaped_everywhere(self):
         self.run_at(self.now, EvilAI())
         rec = self.day("2026-12-21")["alice"]
-        self.assertEqual(rec["scores"][0]["s"], 100)
+        self.assertEqual(max(sc["s"] for sc in rec["scores"]), 100)  # clamped to 100; README categories are capped without a README
         self.assertNotIn("\n", rec["verdict"])
         render.site(self.data, self.site, "2026-12-21")
         readme = render.readme(self.data, "2026-12-21")
