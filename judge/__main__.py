@@ -48,7 +48,7 @@ def main():
                   f"{total['prompt'] + total['output'] + total['thoughts']} tokens.")
     if args.command == "run" and not args.mock:
         try:
-            notify.notify_yesterday(args.data, token)
+            notify.sync_live(args.data, token)
         except Exception as e:  # a failed notification must never block judging
             print(f"notification failed: {e}")
         try:

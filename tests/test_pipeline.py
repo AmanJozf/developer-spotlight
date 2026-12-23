@@ -153,6 +153,33 @@ class PipelineTest(unittest.TestCase):
         self.assertIsNone(notify.notify_yesterday(self.data, "t", later, fake))  # only once
         self.assertEqual(len(sent), 1)
 
+    def test_live_issue_is_opened_edited_and_fixed(self):
+        for n in range(12):
+            self.join(f"user{n:02d}", 1)
+        self.run_at(self.now)
+        calls = []
+
+        def fake(token, method, path, payload=None):
+            calls.append((method, path, payload))
+            return {"number": 9}
+        self.assertEqual(notify.sync_live(self.data, "t", self.now, fake), 9)
+        self.assertEqual(calls[0][:2], ("POST", "/issues"))
+        self.assertNotRegex(calls[0][2]["body"], r"(?<![\[(])@user")  # the body never pings (links are fine)
+        pings = calls[-1][2]["body"]
+        self.assertEqual(calls[-1][1], "/issues/9/comments")
+        self.assertEqual(pings.count("enters the top 10"), 10)
+        calls.clear()
+        notify.sync_live(self.data, "t", self.now, fake)  # nothing changed: nothing sent
+        self.assertEqual(calls, [])
+        later = self.now + timedelta(days=1, hours=1)
+        notify.sync_live(self.data, "t", later, fake)
+        patch = [c for c in calls if c[0] == "PATCH"][0]
+        self.assertEqual(patch[2]["state"], "closed")
+        self.assertIn("/badge/2026-12-21/", patch[2]["body"])
+        calls.clear()
+        notify.sync_live(self.data, "t", later, fake)  # fixed once
+        self.assertEqual(calls, [])
+
     def test_member_who_leaves_and_returns_the_same_day_keeps_a_working_profile(self):
         self.run_at(self.now)
         (self.profiles / "bob.json").unlink()
