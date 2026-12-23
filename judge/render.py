@@ -541,6 +541,7 @@ a.card:hover{background:var(--panel2);text-decoration:none}
 .top{display:flex;gap:12px;align-items:center}.top img{border-radius:50%}.top div{flex:1;min-width:0}.top b{display:block;font-size:15.5px;line-height:1.3;font-weight:600}.top span{color:var(--dim);font-size:13px}
 .top .score{flex:none}.score{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .card p{color:#3d3a33;font-size:14px;margin:10px 0}
+.card .shot{display:block;width:100%;max-height:260px;object-fit:cover;object-position:top;border:1px solid var(--line);margin:4px 0 10px}
 .tag{display:inline-block;font-size:11.5px;border:1px solid #f0c36a;background:#fff7e3;color:#a56a00;border-radius:2px;padding:1px 9px;margin-bottom:8px}
 .chip{display:inline-block;font-size:11.5px;background:#f3e2d8;color:#a8451b;border-radius:2px;padding:1px 9px;margin-left:6px;vertical-align:middle;font-style:normal}
 .bars{list-style:none;margin:0;padding:0;font-size:12.5px}.bars li{display:grid;grid-template-columns:1fr 84px 26px;gap:10px;align-items:center;margin:5px 0;color:var(--dim)}
@@ -857,7 +858,7 @@ def site(data, out, today):
                  + (f' · {esc(dfac["theme"])}' if dfac.get("theme") else "")
                  + (f' · model {esc(dfac["model"])}' if dfac.get("model") else "") + '</p>'
                  + factors_html(dfac) + board + '<h2>All verdicts</h2><div class="cards">'
-                 + "".join(card(r, "../", reasons=True, rank=ranks[date].get(r["login"])) for r in drecs)
+                 + "".join(card(r, "../", reasons=True, shot=shot_url(shots, r["login"]), rank=ranks[date].get(r["login"])) for r in drecs)
                  + f'</div><div class="pager">{prev}{nxt}</div>')
         (out / "days" / f"{date}.html").write_text(page(f"{date} · Developer Spotlight", dbody, "../"), encoding="utf-8")
         names = ", ".join(f["name"] for f in dfac.get("factors", []))

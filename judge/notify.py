@@ -47,20 +47,29 @@ def body(date, top, total, wins=(), ping=None, live=False):
         return (out + f"\n\n---\n_Verdicts are AI-written entertainment about a README, not statements of fact about a person. "
                 f"[All verdicts of {date}]({day})._")
     snippets = []
-    for r in top:
-        l = r["login"]
+
+    def snippet(l, note=""):
         mine = [w for w in wins if w[1]["login"] == l]
-        text = f"[![Developer Spotlight {date}]({SITE}/badge/{date}/{l}.svg)]({day})"
+        badge = f"{SITE}/badge/{date}/{l}.svg"
+        text = f"[![Developer Spotlight {date}]({badge})]({day})"
+        shown = text
+        if not any(r["login"] == l for r in top):
+            text = shown = ""
         if mine:
-            text += f"\n[![Developer Spotlight winner {date}]({SITE}/winner/{date}/{l}.svg)]({day})"
-        snippets.append(f"<details><summary>{at(l)}</summary>\n\n```markdown\n{text}\n```\n\n</details>")
+            win = f"{SITE}/winner/{date}/{l}.svg"
+            wtext = f"[![Developer Spotlight winner {date}]({win})]({day})"
+            text = (text + "\n" + wtext).strip()
+            shown = (shown + " " + wtext).strip()
+        return (f"<details><summary>{at(l)}{note}</summary>\n\n{shown}\n\n"
+                f"Paste this into your profile README:\n\n```markdown\n{text}\n```\n\n"
+                f"Want a badge that always follows your latest day? Get it on [your profile page]({SITE}/u/?u={l}).\n\n</details>")
+    for r in top:
+        snippets.append(snippet(r["login"]))
     for l in dict.fromkeys(w[1]["login"] for w in wins):
         if l not in {r["login"] for r in top}:
-            snippets.append(f"<details><summary>{at(l)} (category winner)</summary>\n\n```markdown\n"
-                            f"[![Developer Spotlight winner {date}]({SITE}/winner/{date}/{l}.svg)]({day})\n```\n\n</details>")
-    return (out + f"\n\n## Show it on your profile\n\nOpen your name below and paste the line into your profile README. "
-            f"These badges are frozen to {date}: they always show the rank and category you earned on that day. "
-            f"Want one that follows your latest day? Use the live badge on your [profile page]({SITE}/u/).\n\n"
+            snippets.append(snippet(l, " (category winner)"))
+    return (out + f"\n\n## Show it on your profile\n\nOpen your name below to see your badge and copy the code. "
+            f"These badges are frozen to {date}: they always show the rank and category you earned on that day.\n\n"
             + "\n".join(snippets) +
             f"\n\n---\n_Verdicts are AI-written entertainment about a README, not statements of fact about a person. "
             f"You are judged once a day for {ACTIVE_DAYS} days after you join. "
